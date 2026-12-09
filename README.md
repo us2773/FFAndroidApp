@@ -5,3 +5,9 @@
 Set `api.baseUrl` in the Git-ignored `local.properties` on each development machine. Use the server's HTTP(S) base URL without an endpoint path. Do not commit the address or a generated APK to GitHub. The configured address is embedded in the APK.
 
 The debug build permits HTTP for the lab server; release builds require HTTPS. `SampleAnalysisApi().analyze(delaySeconds)` calls the sample API on an IO dispatcher, accepts a delay from 0 to 300 seconds, and returns a typed result or an HTTP, network, or response parsing error. It does not connect to a screen. The server must run in real mode with the sample measurement prepared.
+
+## 撮影機能の実機確認
+
+debugビルドをインストールし、ランチャーの「撮影テスト」を開く。撮影開始を押し、カメラ権限を許可する。前面カメラで10秒間、音声なしで撮影し、アプリ内部の `files/videos` に保存する。映像のプレビューは表示しない。
+
+保存完了後、動画をタップして再生操作を表示し、長さと顔の映りを確認する。「動画を削除」で表示中の動画を削除できる。動画を削除してから次の撮影を開始する。画面を開き直すと保存済みの最新動画を表示する。権限を拒否した場合の案内や、撮影中に画面を離れた場合の中断も確認する。中断時の動画は削除する。エミュレータではカメラ入力を使わず、画面や権限、ログを確認する。
