@@ -22,6 +22,15 @@ class ApiClient(
 ) {
     /** Executes off the main thread. The timeout includes the server's requested wait. */
     suspend fun <T> post(path: String, responseType: Class<T>, readTimeoutMillis: Int): ApiResult<T> =
+        request("POST", path, responseType, readTimeoutMillis)
+
+    suspend fun <T> get(path: String, responseType: Class<T>): ApiResult<T> =
+        request("GET", path, responseType, 30_000)
+
+    suspend fun <T> postJson(path: String, payload: Any, responseType: Class<T>): ApiResult<T> =
+        request("POST", path, responseType, 30_000, gson.toJson(payload))
+
+    private suspend fun <T> request(method: String, path: String, responseType: Class<T>, readTimeoutMillis: Int, json: String? = null): ApiResult<T> =
         withContext(Dispatchers.IO) {
             require(baseUrl.startsWith("https://") || baseUrl.startsWith("http://")) {
                 "Set api.baseUrl in local.properties to an HTTP(S) base URL"
@@ -31,10 +40,15 @@ class ApiClient(
             var connection: HttpURLConnection? = null
             try {
                 connection = URL(baseUrl.trimEnd('/') + path).openConnection() as HttpURLConnection
-                connection.requestMethod = "POST"
+                connection.requestMethod = method
                 connection.connectTimeout = 10_000
                 connection.readTimeout = readTimeoutMillis
                 connection.setRequestProperty("Accept", "application/json")
+                if (json != null) {
+                    connection.doOutput = true
+                    connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                    connection.outputStream.use { it.write(json.toByteArray(Charsets.UTF_8)) }
+                }
                 val status = connection.responseCode
                 if (status !in 200..299) {
                     ApiResult.HttpError(status, connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty())
