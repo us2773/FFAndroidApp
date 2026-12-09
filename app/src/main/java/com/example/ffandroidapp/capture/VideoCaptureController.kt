@@ -13,7 +13,6 @@ import androidx.camera.video.VideoRecordEvent
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import java.io.File
-import java.util.UUID
 
 sealed interface CaptureState {
     data object Idle : CaptureState
@@ -36,7 +35,6 @@ class VideoCaptureController(
     private var provider: ProcessCameraProvider? = null
     private var video: VideoCapture<Recorder>? = null
     private var recording: Recording? = null
-    private var output: File? = null
     private var active = false
     private var cancelled = false
     private val stopRecording = Runnable {
@@ -46,7 +44,7 @@ class VideoCaptureController(
         }
     }
 
-    fun start() {
+    fun start(file: File) {
         if (active) return
         active = true
         cancelled = false
@@ -60,10 +58,6 @@ class VideoCaptureController(
                 val capture = VideoCapture.withOutput(Recorder.Builder().build())
                 video = capture
                 cameraProvider.bindToLifecycle(owner, CameraSelector.DEFAULT_FRONT_CAMERA, capture)
-                val directory = File(context.filesDir, "videos")
-                check(directory.isDirectory || directory.mkdirs()) { "保存先を作成できません" }
-                val file = File(directory, "capture-${UUID.randomUUID()}.mp4")
-                output = file
                 recording = capture.output.prepareRecording(context, FileOutputOptions.Builder(file).build())
                     .start(executor) { event ->
                         when (event) {
@@ -75,14 +69,12 @@ class VideoCaptureController(
                             is VideoRecordEvent.Finalize -> {
                                 handler.removeCallbacks(stopRecording)
                                 val success = !cancelled && !event.hasError() && file.isFile && file.length() > 0
-                                if (!success) file.delete()
                                 release()
-                                if (!cancelled) onState(if (success) CaptureState.Completed(file) else CaptureState.Error("撮影または保存に失敗しました"))
+                                onState(if (success) CaptureState.Completed(file) else CaptureState.Error(if (cancelled) "撮影を中断しました" else "撮影または保存に失敗しました"))
                             }
                         }
                     }
             } catch (_: Exception) {
-                output?.delete()
                 release()
                 onState(CaptureState.Error("カメラを開始できませんでした"))
             }
@@ -96,8 +88,8 @@ class VideoCaptureController(
         handler.removeCallbacks(stopRecording)
         val current = recording
         if (current != null) current.stop() else {
-            output?.delete()
             release()
+            onState(CaptureState.Error("撮影を中断しました"))
         }
     }
 
@@ -105,7 +97,6 @@ class VideoCaptureController(
         video?.let { provider?.unbind(it) }
         video = null
         recording = null
-        output = null
         active = false
     }
 }

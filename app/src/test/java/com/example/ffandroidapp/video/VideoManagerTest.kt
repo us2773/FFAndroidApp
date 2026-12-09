@@ -107,4 +107,22 @@ class VideoManagerTest {
         assertEquals(listOf(reservation.id), manager.recover().missingVideos)
         try { manager.get("u1", reservation.id); fail("Expected failure") } catch (_: IOException) { }
     }
+
+    @Test fun `list returns only completed videos of requested user in time order`() {
+        val store = Store()
+        val manager = VideoManager(temporary.newFolder("videos"), store)
+        val early = manager.begin("u1", time)
+        early.file.writeText("video")
+        manager.complete("u1", early.id)
+        val later = manager.begin("u1", time.plusSeconds(30))
+        later.file.writeText("video")
+        manager.complete("u1", later.id)
+        val other = manager.begin("u2", time)
+        other.file.writeText("video")
+        manager.complete("u2", other.id)
+        val pending = manager.begin("u1", time)
+        assertEquals(listOf(later.id, early.id), manager.listReady("u1").map { it.id })
+        assertEquals(listOf(other.id), manager.listReady("u2").map { it.id })
+        manager.abandon("u1", pending.id)
+    }
 }

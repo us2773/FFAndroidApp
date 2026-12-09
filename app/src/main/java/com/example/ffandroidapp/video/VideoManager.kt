@@ -70,6 +70,16 @@ class VideoManager(private val directory: File, private val store: VideoRecordSt
         StoredVideo(record.id, record.userId, record.capturedAt, file)
     }
 
+    /** List only completed videos belonging to the selected user. */
+    fun listReady(userId: String): List<StoredVideo> = synchronized(lock) {
+        require(userId.isNotBlank()) { "User ID is required" }
+        store.list().filter { it.userId == userId && it.status == VideoStatus.READY }.map { record ->
+            val file = fileFor(record)
+            if (!file.isFile || file.length() == 0L) throw IOException("Managed video is missing or empty")
+            StoredVideo(record.id, record.userId, record.capturedAt, file)
+        }.sortedByDescending { it.capturedAt }
+    }
+
     /** Deletion is resumable: persist intent before removing the file and metadata. */
     fun delete(userId: String, id: String): Boolean = synchronized(lock) {
         val record = owned(userId, id) ?: return@synchronized false

@@ -14,8 +14,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -24,67 +27,180 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.ViewModelProvider
 import com.example.ffandroidapp.ui.theme.FFAndroidAppTheme
-import java.io.File
+import com.example.ffandroidapp.users.UserSelectionViewModel
+import com.example.ffandroidapp.video.RecordingReservation
+import com.example.ffandroidapp.video.StoredVideo
+import com.example.ffandroidapp.video.VideoManager
+import java.time.Instant
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class CaptureTestActivity : ComponentActivity() {
-    private var state: CaptureState by mutableStateOf(CaptureState.Idle)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private lateinit var capture: VideoCaptureController
+    private lateinit var manager: VideoManager
+    private lateinit var selection: UserSelectionViewModel
+    private var state: CaptureState by mutableStateOf(CaptureState.Idle)
+    private var current: StoredVideo? by mutableStateOf(null)
+    private var storageBusy by mutableStateOf(false)
+    private var recoveryMessage by mutableStateOf<String?>(null)
+    private var stopped = false
+    private var pending: Pair<String, RecordingReservation>? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        state = latestVideo()
-        capture = VideoCaptureController(this, this) { state = it }
+        manager = VideoManager.create(this)
+        selection = ViewModelProvider(this)[UserSelectionViewModel::class.java]
+        capture = VideoCaptureController(this, this, ::onCaptureState)
         setContent {
+            val users = selection.state
+            val selected = users.selected
+            val currentState = state
+            val busy = storageBusy || currentState is CaptureState.Preparing || currentState is CaptureState.Recording || currentState is CaptureState.Saving
             val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-                if (granted) capture.start() else state = CaptureState.Error("カメラの権限が許可されていません")
+                if (granted) beginCapture() else state = CaptureState.Error("カメラの権限が許可されていません")
             }
-            val current = state
-            val busy = current is CaptureState.Preparing || current is CaptureState.Recording || current is CaptureState.Saving
+            LaunchedEffect(selected?.userId) { loadLatest(selected?.userId) }
             FFAndroidAppTheme {
-                Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("撮影テスト（前面カメラ・10秒・音声なし）")
-                    Text(when (current) {
+                    recoveryMessage?.let { Text(it) }
+                    Text(when {
+                        users.loading -> "ユーザを取得中…"
+                        users.error != null -> users.error
+                        users.loaded && users.users.isEmpty() -> "ユーザはまだいません"
+                        selected == null -> "ユーザを選択してください"
+                        else -> "選択中: ${selected.name}"
+                    })
+                    users.users.forEach { user ->
+                        Button(enabled = !busy && !users.loading, onClick = { selection.select(user.userId) }) {
+                            Text(if (selected?.userId == user.userId) "選択中: ${user.name}" else user.name)
+                        }
+                    }
+                    Button(enabled = !busy && !users.loading, onClick = selection::refresh) { Text("ユーザ一覧を更新") }
+                    Text(when (currentState) {
                         CaptureState.Idle -> "撮影待ち"
                         CaptureState.Preparing -> "準備中"
                         CaptureState.Recording -> "撮影中"
                         CaptureState.Saving -> "保存中"
-                        is CaptureState.Completed -> "保存完了: ${current.file.name}"
-                        is CaptureState.Error -> current.message
+                        is CaptureState.Completed -> "保存完了"
+                        is CaptureState.Error -> currentState.message
                     })
-                    Button(enabled = !busy && current !is CaptureState.Completed, onClick = {
-                        if (ContextCompat.checkSelfPermission(this@CaptureTestActivity, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) capture.start()
+                    Button(enabled = selected != null && !busy && current == null, onClick = {
+                        if (ContextCompat.checkSelfPermission(this@CaptureTestActivity, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) beginCapture()
                         else permission.launch(Manifest.permission.CAMERA)
                     }) { Text("撮影開始") }
-                    if (current is CaptureState.Completed) {
-                        key(current.file.absolutePath) {
-                            AndroidView(
-                                factory = { context -> VideoView(context).apply {
-                                    setMediaController(MediaController(context).also { it.setAnchorView(this) })
-                                    setVideoPath(current.file.absolutePath)
-                                } },
-                                modifier = Modifier.fillMaxWidth().height(240.dp),
-                            )
+                    current?.takeIf { it.userId == selected?.userId }?.let { video ->
+                        Text("動画ID: ${video.id}")
+                        Text("撮影日時: ${video.capturedAt}")
+                        key(video.id) {
+                            AndroidView(factory = { context -> VideoView(context).apply {
+                                setMediaController(MediaController(context).also { it.setAnchorView(this) })
+                                setVideoPath(video.file.absolutePath)
+                            } }, modifier = Modifier.fillMaxWidth().height(240.dp))
                         }
-                        Button(onClick = {
-                            state = if (current.file.delete()) latestVideo() else CaptureState.Error("動画を削除できませんでした。画面を開き直して再試行してください")
-                        }) { Text("動画を削除") }
+                        Button(enabled = !busy, onClick = { deleteVideo(video) }) { Text("動画を削除") }
                     }
                 }
             }
         }
+        scope.launch {
+            try {
+                val report = withContext(Dispatchers.IO) { manager.recover() }
+                if (report.interruptedRecordings.isNotEmpty() || report.missingVideos.isNotEmpty() || report.failedDeletions.isNotEmpty()) {
+                    recoveryMessage = "未完了 ${report.interruptedRecordings.size}件・動画不明 ${report.missingVideos.size}件・削除失敗 ${report.failedDeletions.size}件"
+                }
+            } catch (_: Exception) { recoveryMessage = "動画管理情報を確認できませんでした" }
+        }
     }
 
-    private fun latestVideo(): CaptureState = File(filesDir, "videos").listFiles()
-        ?.filter { it.isFile && it.extension == "mp4" }
-        ?.maxByOrNull { it.lastModified() }
-        ?.let { CaptureState.Completed(it) } ?: CaptureState.Idle
+    private suspend fun loadLatest(userId: String?) {
+        current = null
+        if (userId == null) return
+        storageBusy = true
+        try {
+            val latest = withContext(Dispatchers.IO) { manager.listReady(userId).firstOrNull() }
+            if (selection.state.selected?.userId == userId) current = latest
+        } catch (_: Exception) { state = CaptureState.Error("保存済み動画を取得できませんでした") }
+        finally { storageBusy = false }
+    }
+
+    private fun beginCapture() {
+        val user = selection.state.selected ?: return
+        if (storageBusy || pending != null) return
+        stopped = false
+        state = CaptureState.Preparing
+        scope.launch {
+            try {
+                val reservation = withContext(Dispatchers.IO) { manager.begin(user.userId, Instant.now()) }
+                if (stopped) {
+                    withContext(Dispatchers.IO) { manager.abandon(user.userId, reservation.id) }
+                    state = CaptureState.Error("撮影を中断しました")
+                } else {
+                    pending = user.userId to reservation
+                    capture.start(reservation.file)
+                }
+            } catch (_: Exception) {
+                val session = pending
+                pending = null
+                if (session != null) {
+                    try { withContext(Dispatchers.IO) { manager.abandon(session.first, session.second.id) } }
+                    catch (_: Exception) { }
+                }
+                state = CaptureState.Error("撮影の準備に失敗しました")
+            }
+        }
+    }
+
+    private fun onCaptureState(next: CaptureState) {
+        val session = pending
+        when (next) {
+            is CaptureState.Completed -> {
+                if (session == null) return
+                pending = null
+                state = CaptureState.Saving
+                scope.launch {
+                    try {
+                        val video = withContext(Dispatchers.IO) { manager.complete(session.first, session.second.id) }
+                        if (selection.state.selected?.userId == video.userId) current = video
+                        state = next
+                    } catch (_: Exception) { state = CaptureState.Error("動画情報の保存に失敗しました") }
+                }
+            }
+            is CaptureState.Error -> {
+                pending = null
+                state = next
+                if (session != null) scope.launch {
+                    try { withContext(Dispatchers.IO) { manager.abandon(session.first, session.second.id) } }
+                    catch (_: Exception) { state = CaptureState.Error("中断した動画の状態を記録できませんでした") }
+                }
+            }
+            else -> state = next
+        }
+    }
+
+    private fun deleteVideo(video: StoredVideo) {
+        storageBusy = true
+        scope.launch {
+            try {
+                val deleted = withContext(Dispatchers.IO) { manager.delete(video.userId, video.id) }
+                if (!deleted) throw IllegalStateException("Video not found")
+                current = null
+                state = CaptureState.Idle
+                loadLatest(video.userId)
+            } catch (_: Exception) { state = CaptureState.Error("動画を削除できませんでした") }
+            finally { storageBusy = false }
+        }
+    }
 
     override fun onStop() {
         super.onStop()
-        if (state is CaptureState.Preparing || state is CaptureState.Recording || state is CaptureState.Saving) {
-            capture.cancel()
-            state = CaptureState.Error("撮影を中断しました")
-        }
+        stopped = true
+        if (pending != null) capture.cancel()
     }
 }
