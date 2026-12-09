@@ -4,6 +4,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +16,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -43,8 +46,14 @@ private fun UserSelectionScreen(model: UserSelectionViewModel = viewModel()) {
         Button(enabled = !state.loading, onClick = model::refresh) { Text("一覧を更新") }
         LazyColumn {
             items(state.users, key = { it.userId }) { user ->
+                val interactionSource = remember { MutableInteractionSource() }
+                val indication = LocalIndication.current
                 androidx.compose.foundation.layout.Row(
-                    modifier = Modifier.fillMaxWidth().clickable(enabled = !state.loading) { model.select(user.userId) },
+                    modifier = Modifier.fillMaxWidth().clickable(
+                        interactionSource = interactionSource,
+                        indication = indication,
+                        enabled = !state.loading,
+                    ) { model.select(user.userId) },
                     verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
                 ) {
                     RadioButton(selected = state.selected?.userId == user.userId, onClick = { model.select(user.userId) }, enabled = !state.loading)
