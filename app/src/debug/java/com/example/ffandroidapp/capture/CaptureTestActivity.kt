@@ -22,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -99,10 +100,17 @@ class CaptureTestActivity : ComponentActivity() {
                         Text("動画ID: ${video.id}")
                         Text("撮影日時: ${video.capturedAt}")
                         key(video.id) {
-                            AndroidView(factory = { context -> VideoView(context).apply {
-                                setMediaController(MediaController(context).also { it.setAnchorView(this) })
-                                setVideoPath(video.file.absolutePath)
-                            } }, modifier = Modifier.fillMaxWidth().height(240.dp))
+                            var showVideo by remember { mutableStateOf(false) }
+                            Button(enabled = !busy, onClick = { showVideo = !showVideo }) {
+                                Text(if (showVideo) "動画を閉じる" else "動画を再生")
+                            }
+                            if (showVideo) {
+                                AndroidView(factory = { context -> VideoView(context).apply {
+                                    setMediaController(MediaController(context).also { it.setAnchorView(this) })
+                                    setOnPreparedListener { it.start() }
+                                    setVideoPath(video.file.absolutePath)
+                                } }, modifier = Modifier.fillMaxWidth().height(240.dp))
+                            }
                         }
                         Button(enabled = !busy, onClick = { deleteVideo(video) }) { Text("動画を削除") }
                     }
