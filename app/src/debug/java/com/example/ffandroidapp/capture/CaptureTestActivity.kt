@@ -2,10 +2,15 @@ package com.example.ffandroidapp.capture
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.content.Context
+import android.graphics.Matrix
+import android.graphics.SurfaceTexture
+import android.media.MediaPlayer
 import android.os.Bundle
-import android.widget.MediaController
-import android.widget.VideoView
+import android.view.Surface
+import android.view.TextureView
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -92,7 +97,7 @@ class CaptureTestActivity : ComponentActivity() {
                         is CaptureState.Completed -> "保存完了"
                         is CaptureState.Error -> currentState.message
                     })
-                    Button(enabled = selected != null && !busy && current == null, onClick = {
+                    Button(enabled = selected != null && !busy, onClick = {
                         if (ContextCompat.checkSelfPermission(this@CaptureTestActivity, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) beginCapture()
                         else permission.launch(Manifest.permission.CAMERA)
                     }) { Text("撮影開始") }
@@ -101,15 +106,16 @@ class CaptureTestActivity : ComponentActivity() {
                         Text("撮影日時: ${video.capturedAt}")
                         key(video.id) {
                             var showVideo by remember { mutableStateOf(false) }
+                            BackHandler(enabled = showVideo) { showVideo = false }
                             Button(enabled = !busy, onClick = { showVideo = !showVideo }) {
                                 Text(if (showVideo) "動画を閉じる" else "動画を再生")
                             }
                             if (showVideo) {
-                                AndroidView(factory = { context -> VideoView(context).apply {
-                                    setMediaController(MediaController(context).also { it.setAnchorView(this) })
-                                    setOnPreparedListener { it.start() }
-                                    setVideoPath(video.file.absolutePath)
-                                } }, modifier = Modifier.fillMaxWidth().height(240.dp))
+                                AndroidView(factory = { context ->
+                                    FitVideoView(context, video.file.absolutePath) {
+                                        state = CaptureState.Error("動画を再生できませんでした")
+                                    }
+                                }, modifier = Modifier.fillMaxWidth().height(240.dp))
                             }
                         }
                         Button(enabled = !busy, onClick = { deleteVideo(video) }) { Text("動画を削除") }
@@ -210,5 +216,64 @@ class CaptureTestActivity : ComponentActivity() {
         super.onStop()
         stopped = true
         if (pending != null) capture.cancel()
+    }
+}
+
+/** TextureView remains clipped by the Compose scroll container. */
+private class FitVideoView(
+    context: Context,
+    private val path: String,
+    private val onError: () -> Unit,
+) : TextureView(context), TextureView.SurfaceTextureListener {
+    private var player: MediaPlayer? = null
+    private var surface: Surface? = null
+    private var videoWidth = 0
+    private var videoHeight = 0
+
+    init { surfaceTextureListener = this }
+
+    override fun onSurfaceTextureAvailable(texture: SurfaceTexture, width: Int, height: Int) {
+        val output = Surface(texture)
+        surface = output
+        try {
+            val media = MediaPlayer()
+            player = media
+            media.apply {
+                media.setDataSource(path)
+                media.setSurface(output)
+                media.setOnVideoSizeChangedListener { _, w, h -> this@FitVideoView.videoWidth = w; this@FitVideoView.videoHeight = h; fitVideo() }
+                media.setOnPreparedListener { prepared ->
+                    this@FitVideoView.videoWidth = prepared.videoWidth
+                    this@FitVideoView.videoHeight = prepared.videoHeight
+                    fitVideo()
+                    prepared.start()
+                }
+                media.setOnErrorListener { _, _, _ -> releasePlayer(); onError(); true }
+                media.prepareAsync()
+            }
+        } catch (_: Exception) {
+            releasePlayer()
+            onError()
+        }
+    }
+
+    override fun onSurfaceTextureSizeChanged(texture: SurfaceTexture, width: Int, height: Int) { fitVideo() }
+    override fun onSurfaceTextureUpdated(texture: SurfaceTexture) = Unit
+    override fun onSurfaceTextureDestroyed(texture: SurfaceTexture): Boolean { releasePlayer(); return true }
+
+    private fun fitVideo() {
+        if (width <= 0 || height <= 0 || videoWidth <= 0 || videoHeight <= 0) return
+        val containerRatio = width.toFloat() / height
+        val videoRatio = videoWidth.toFloat() / videoHeight
+        val scaleX = if (videoRatio < containerRatio) videoRatio / containerRatio else 1f
+        val scaleY = if (videoRatio > containerRatio) containerRatio / videoRatio else 1f
+        setTransform(Matrix().apply { setScale(scaleX, scaleY, width / 2f, height / 2f) })
+    }
+
+    private fun releasePlayer() {
+        player?.release()
+        player = null
+        surface?.release()
+        surface = null
     }
 }
