@@ -9,6 +9,7 @@ import android.media.MediaPlayer
 import android.os.Bundle
 import android.view.Surface
 import android.view.TextureView
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -35,6 +36,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
 import com.example.ffandroidapp.ui.theme.FFAndroidAppTheme
+import com.example.ffandroidapp.measurement.MeasurementViewModel
 import com.example.ffandroidapp.users.UserSelectionViewModel
 import com.example.ffandroidapp.video.RecordingReservation
 import com.example.ffandroidapp.video.StoredVideo
@@ -51,6 +53,7 @@ class CaptureTestActivity : ComponentActivity() {
     private lateinit var capture: VideoCaptureController
     private lateinit var manager: VideoManager
     private lateinit var selection: UserSelectionViewModel
+    private lateinit var measurement: MeasurementViewModel
     private var state: CaptureState by mutableStateOf(CaptureState.Idle)
     private var current: StoredVideo? by mutableStateOf(null)
     private var storageBusy by mutableStateOf(false)
@@ -62,16 +65,24 @@ class CaptureTestActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         manager = VideoManager.create(this)
         selection = ViewModelProvider(this)[UserSelectionViewModel::class.java]
+        measurement = ViewModelProvider(this)[MeasurementViewModel::class.java]
         capture = VideoCaptureController(this, this, ::onCaptureState)
         setContent {
             val users = selection.state
             val selected = users.selected
             val currentState = state
-            val busy = storageBusy || currentState is CaptureState.Preparing || currentState is CaptureState.Recording || currentState is CaptureState.Saving
+            val measurementState = measurement.state
+            val busy = storageBusy || measurementState.running || currentState is CaptureState.Preparing || currentState is CaptureState.Recording || currentState is CaptureState.Saving
             val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
                 if (granted) beginCapture() else state = CaptureState.Error("カメラの権限が許可されていません")
             }
             LaunchedEffect(selected?.userId) { loadLatest(selected?.userId) }
+            LaunchedEffect(measurementState.notice) {
+                measurementState.notice?.let {
+                    Toast.makeText(this@CaptureTestActivity, it, Toast.LENGTH_LONG).show()
+                    measurement.consumeNotice()
+                }
+            }
             FFAndroidAppTheme {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("撮影テスト（前面カメラ・10秒・音声なし）")
@@ -97,6 +108,7 @@ class CaptureTestActivity : ComponentActivity() {
                         is CaptureState.Completed -> "保存完了"
                         is CaptureState.Error -> currentState.message
                     })
+                    if (measurementState.running) Text("送信・分析中…")
                     Button(enabled = selected != null && !busy, onClick = {
                         if (ContextCompat.checkSelfPermission(this@CaptureTestActivity, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) beginCapture()
                         else permission.launch(Manifest.permission.CAMERA)
@@ -183,6 +195,7 @@ class CaptureTestActivity : ComponentActivity() {
                         val video = withContext(Dispatchers.IO) { manager.complete(session.first, session.second.id) }
                         if (selection.state.selected?.userId == video.userId) current = video
                         state = next
+                        measurement.submit(video.userId, video.id)
                     } catch (_: Exception) { state = CaptureState.Error("動画情報の保存に失敗しました") }
                 }
             }
