@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 
 private val Blue = Color(0xFF087BAF)
@@ -47,7 +48,7 @@ fun CaptureScreen(recording: Boolean, remainingSeconds: Int, message: String?, o
                 val faceHeight = (availableHeight - (48.dp + headingHeight) * 2).coerceAtLeast(216.dp)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(32.dp)) {
                     FaceMark(Modifier.weight(1f).height(faceHeight))
-                    CaptureContent(recording, message, onStart, onCancel, Modifier.weight(1.4f))
+                    CaptureContent(recording, message, onStart, onCancel, Modifier.weight(1.4f), faceHeight)
                 }
             } else {
                 FaceMark(Modifier.fillMaxWidth().height(216.dp))
@@ -73,9 +74,14 @@ private fun FaceMark(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun CaptureContent(recording: Boolean, message: String?, onStart: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier) {
+private fun CaptureContent(recording: Boolean, message: String?, onStart: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier, centerHeight: Dp? = null) {
+    var bubbleHeightPx by remember { mutableIntStateOf(0) }
+    val bubbleHeight = with(LocalDensity.current) { bubbleHeightPx.toDp() }
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.fillMaxWidth().heightIn(min = 220.dp).border(1.5.dp, Ink, RoundedCornerShape(20.dp)).padding(24.dp), contentAlignment = Alignment.Center) {
+        if (centerHeight != null && bubbleHeightPx > 0) {
+            Spacer(Modifier.height(((centerHeight - bubbleHeight) / 2).coerceAtLeast(0.dp)))
+        }
+        Box(Modifier.fillMaxWidth().heightIn(min = 220.dp).onSizeChanged { bubbleHeightPx = it.height }.border(1.5.dp, Ink, RoundedCornerShape(20.dp)).padding(24.dp), contentAlignment = Alignment.Center) {
             Text(if (recording) (message ?: "撮影が終わるまで、そのままでいてね。").replace(Regex("。(?=[^\\n])"), "。\n") else "顔はまっすぐ\nリラックスしてね\n\n準備ができたら\nStartボタンを押してね", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, color = Ink, fontSize = 20.sp, lineHeight = 30.sp)
         }
         Spacer(Modifier.height(20.dp))
