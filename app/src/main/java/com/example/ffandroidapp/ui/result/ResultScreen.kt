@@ -34,8 +34,10 @@ fun featureHighlight(id: String): FaceHighlight = when (id.substringBefore('_').
     else -> FaceHighlight.None
 }
 
-internal fun visibleResultFeatures(page: ResultPage): List<ResultFeature> =
-    if (page.initial) page.features else page.features.filter { it.description != null }
+internal fun visibleResultFeatures(page: ResultPage, order: List<String> = defaultFeatureDisplayOrder): List<ResultFeature> {
+    val visible = if (page.initial) page.features else page.features.filter { it.description != null }
+    return orderResultFeatures(visible, order)
+}
 
 /** ID-to-heading can later be replaced without changing the card layout. */
 @OptIn(ExperimentalFoundationApi::class)
