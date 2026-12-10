@@ -26,7 +26,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class IntegrationStage { Selecting, Preparing, Starting, Recording, Saving, Analyzing, Results }
+enum class IntegrationStage { Home, Selecting, Preparing, Starting, Recording, Saving, Analyzing, Results }
 
 class IntegrationCoordinator(
     private val activity: ComponentActivity,
@@ -76,6 +76,10 @@ class IntegrationCoordinator(
             catch (e: Exception) { notifyError("動画管理", e.javaClass.simpleName) }
         }
     }
+
+    fun openUserSelection() { stage = IntegrationStage.Selecting }
+
+    fun returnHome() { stage = IntegrationStage.Home }
 
     fun selectUser() {
         val user = users.state.selected

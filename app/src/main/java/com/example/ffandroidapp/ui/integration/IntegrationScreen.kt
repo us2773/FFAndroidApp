@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.example.ffandroidapp.ui.capture.CaptureScreen
 import com.example.ffandroidapp.ui.capture.CaptureUiPhase
+import com.example.ffandroidapp.ui.home.HomeScreen
 import com.example.ffandroidapp.ui.result.ResultScreen
 import com.example.ffandroidapp.ui.theme.FFAndroidAppTheme
 import kotlinx.coroutines.delay
@@ -65,8 +66,10 @@ fun IntegrationScreen(coordinator: IntegrationCoordinator) {
         }
     }
     BackHandler(enabled = stage == IntegrationStage.Recording || stage == IntegrationStage.Starting) { coordinator.cancelCapture() }
+    BackHandler(enabled = stage == IntegrationStage.Selecting) { coordinator.returnHome() }
     FFAndroidAppTheme {
         when (stage) {
+            IntegrationStage.Home -> HomeScreen(onStart = coordinator::openUserSelection)
             IntegrationStage.Selecting -> {
                 Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("名前を教えてね！", fontSize = 26.sp)

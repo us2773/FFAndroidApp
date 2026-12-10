@@ -11,7 +11,7 @@ import com.example.ffandroidapp.video.RecordingReservation
 
 /** State survives activity recreation; the camera remains bound to the current activity. */
 class IntegrationSession : ViewModel() {
-    var stage by mutableStateOf(IntegrationStage.Selecting)
+    var stage by mutableStateOf(IntegrationStage.Home)
     var selected by mutableStateOf<UserIdentity?>(null)
     var pages by mutableStateOf<List<ResultPage>>(emptyList())
     var elapsedSeconds by mutableIntStateOf(0)
