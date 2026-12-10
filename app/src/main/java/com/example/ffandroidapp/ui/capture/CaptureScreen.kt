@@ -1,6 +1,5 @@
 package com.example.ffandroidapp.ui.capture
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -21,11 +20,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
@@ -33,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
+import com.example.ffandroidapp.ui.common.FaceMark
 
 private val Blue = Color(0xFF087BAF)
 private val Ink = Color(0xFF102D3D)
@@ -66,20 +63,6 @@ fun CaptureScreen(phase: CaptureUiPhase, remainingSeconds: Int, elapsedSeconds: 
                 Spacer(Modifier.height(24.dp))
                 CaptureContent(phase, elapsedSeconds, userName, message, onStart, onCancel, Modifier.fillMaxWidth())
             }
-        }
-    }
-}
-
-@Composable
-private fun FaceMark(modifier: Modifier = Modifier) {
-    Box(modifier, contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(176.dp)) {
-            val w = size.width
-            drawCircle(Blue, radius = w * .075f, center = Offset(w * .25f, w * .3f))
-            drawCircle(Blue, radius = w * .075f, center = Offset(w * .75f, w * .3f))
-            drawArc(Blue, startAngle = 25f, sweepAngle = 130f, useCenter = false,
-                topLeft = Offset(w * .2f, w * .36f), size = androidx.compose.ui.geometry.Size(w * .6f, w * .4f),
-                style = Stroke(width = w * .06f, cap = StrokeCap.Round))
         }
     }
 }
