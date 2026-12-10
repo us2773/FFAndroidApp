@@ -49,15 +49,14 @@ fun CaptureScreen(recording: Boolean, remainingSeconds: Int, message: String?, o
 
 @Composable
 private fun FaceMark(modifier: Modifier = Modifier) {
-    Box(modifier.height(168.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(132.dp)) {
+    Box(modifier.height(216.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size(176.dp)) {
             val w = size.width
-            drawCircle(Blue, radius = w * .055f, center = Offset(w * .32f, w * .38f))
-            drawCircle(Blue, radius = w * .055f, center = Offset(w * .68f, w * .38f))
+            drawCircle(Blue, radius = w * .075f, center = Offset(w * .25f, w * .3f))
+            drawCircle(Blue, radius = w * .075f, center = Offset(w * .75f, w * .3f))
             drawArc(Blue, startAngle = 25f, sweepAngle = 130f, useCenter = false,
-                topLeft = Offset(w * .32f, w * .43f), size = androidx.compose.ui.geometry.Size(w * .36f, w * .32f),
-                style = Stroke(width = w * .045f, cap = StrokeCap.Round))
-            drawCircle(Blue, radius = w * .46f, style = Stroke(width = w * .035f))
+                topLeft = Offset(w * .2f, w * .36f), size = androidx.compose.ui.geometry.Size(w * .6f, w * .4f),
+                style = Stroke(width = w * .06f, cap = StrokeCap.Round))
         }
     }
 }
@@ -66,7 +65,7 @@ private fun FaceMark(modifier: Modifier = Modifier) {
 private fun CaptureContent(recording: Boolean, message: String?, onStart: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth().heightIn(min = 220.dp).border(1.5.dp, Ink, RoundedCornerShape(20.dp)).padding(24.dp), contentAlignment = Alignment.Center) {
-            Text(if (recording) message ?: "撮影が終わるまで、そのままでいてね。" else "顔はまっすぐ\nリラックスしてね\n\n準備ができたら\nStartボタンを押してね", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, color = Ink, fontSize = 20.sp, lineHeight = 30.sp)
+            Text(if (recording) (message ?: "撮影が終わるまで、そのままでいてね。").replace(Regex("。(?=[^\\n])"), "。\n") else "顔はまっすぐ\nリラックスしてね\n\n準備ができたら\nStartボタンを押してね", modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center, color = Ink, fontSize = 20.sp, lineHeight = 30.sp)
         }
         Spacer(Modifier.height(20.dp))
         Button(onClick = if (recording) onCancel else onStart, colors = ButtonDefaults.buttonColors(containerColor = Blue), modifier = Modifier.heightIn(min = 56.dp)) {
