@@ -6,6 +6,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -77,7 +79,9 @@ fun IntegrationScreen(coordinator: IntegrationCoordinator) {
                     }, fontSize = 20.sp)
                     LazyColumn(Modifier.weight(1f)) {
                         items(users.users, key = { it.userId }) { user ->
-                            Row(Modifier.fillMaxWidth().clickable(enabled = !users.loading) { coordinator.users.select(user.userId) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            val interactionSource = remember { MutableInteractionSource() }
+                            val indication = LocalIndication.current
+                            Row(Modifier.fillMaxWidth().clickable(interactionSource = interactionSource, indication = indication, enabled = !users.loading) { coordinator.users.select(user.userId) }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 RadioButton(selected = users.selected?.userId == user.userId, onClick = { coordinator.users.select(user.userId) }, enabled = !users.loading)
                                 Text(user.name, fontSize = 22.sp)
                             }
