@@ -26,7 +26,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class IntegrationStage { Home, Selecting, Preparing, Starting, Recording, Saving, Analyzing, Results }
+enum class IntegrationStage { Home, Selecting, ConfirmingUser, Preparing, Starting, Recording, Saving, Analyzing, Results }
 
 class IntegrationCoordinator(
     private val activity: ComponentActivity,
@@ -85,6 +85,17 @@ class IntegrationCoordinator(
         val user = users.state.selected
         if (user == null) { notifyError("ユーザ選択", "ユーザが選択されていません"); return }
         selected = user
+        stage = IntegrationStage.ConfirmingUser
+    }
+
+    fun registeredUser(user: UserIdentity) {
+        selected = user
+        stage = IntegrationStage.ConfirmingUser
+        users.refresh()
+    }
+
+    fun confirmUser() {
+        if (selected == null) { notifyError("ユーザ確認", "ユーザが選択されていません"); return }
         stage = IntegrationStage.Preparing
     }
 
