@@ -16,11 +16,10 @@ import androidx.compose.ui.unit.dp
 enum class FaceHighlight { None, Eyes, Mouth }
 
 @Composable
-fun FaceMark(modifier: Modifier = Modifier, highlight: FaceHighlight? = null) {
-    val blue = Color(0xFF087BAF)
+fun FaceMark(modifier: Modifier = Modifier, highlight: FaceHighlight? = null, highlightColor: Color = Color(0xFF087BAF)) {
     val dark = Color(0xFF102D3D)
-    val eyes = if (highlight == null || highlight == FaceHighlight.Eyes) blue else dark
-    val mouth = if (highlight == null || highlight == FaceHighlight.Mouth) blue else dark
+    val eyes = if (highlight == null || highlight == FaceHighlight.Eyes) highlightColor else dark
+    val mouth = if (highlight == null || highlight == FaceHighlight.Mouth) highlightColor else dark
     Box(modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.size(176.dp)) {
             val w = size.width

@@ -16,6 +16,7 @@ import com.example.ffandroidapp.api.ApiResult
 import com.example.ffandroidapp.api.SampleAnalysisApi
 import com.example.ffandroidapp.ui.result.ResultFeature
 import com.example.ffandroidapp.ui.result.ResultPage
+import com.example.ffandroidapp.ui.result.ResultMode
 import com.example.ffandroidapp.ui.result.ResultScreen
 import java.net.URLEncoder
 
@@ -50,8 +51,8 @@ class ResultTestActivity : ComponentActivity() {
                                     is ApiResult.Success -> {
                                         val value = comparison.value
                                         pages = buildList {
-                                            add(value.previous?.toPage("前回とくらべて…") ?: first)
-                                            value.baseline?.let { add(it.toPage("「元気な日」とくらべて…")) }
+                                            add(value.previous?.toPage("前回とくらべて…", ResultMode.Previous) ?: first)
+                                            value.baseline?.let { add(it.toPage("「元気な日」とくらべて…", ResultMode.Baseline)) }
                                         }
                                     }
                                     is ApiResult.HttpError -> error = "比較結果を取得できませんでした（HTTP ${comparison.statusCode}）"
@@ -84,8 +85,8 @@ class ResultTestActivity : ComponentActivity() {
     }
 }
 
-private fun Comparison.toPage(title: String): ResultPage = if (status != "succeeded" || features == null) {
-    ResultPage(title, emptyList(), error = error?.message ?: "比較結果を表示できませんでした")
+private fun Comparison.toPage(title: String, mode: ResultMode): ResultPage = if (status != "succeeded" || features == null) {
+    ResultPage(title, emptyList(), error = error?.message ?: "比較結果を表示できませんでした", mode = mode)
 } else {
-    ResultPage(title, features.map { ResultFeature(it.id, it.describe, it.reference, it.target) })
+    ResultPage(title, features.map { ResultFeature(it.id, it.describe, it.reference, it.target) }, mode = mode)
 }

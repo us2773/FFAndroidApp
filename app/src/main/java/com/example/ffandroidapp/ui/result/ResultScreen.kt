@@ -26,7 +26,18 @@ import com.example.ffandroidapp.ui.common.FaceMark
 import java.util.Locale
 
 data class ResultFeature(val id: String, val description: String?, val reference: Double?, val value: Double?)
-data class ResultPage(val title: String, val features: List<ResultFeature>, val initial: Boolean = false, val error: String? = null)
+enum class ResultMode { Previous, Baseline }
+data class ResultPage(val title: String, val features: List<ResultFeature>, val initial: Boolean = false, val error: String? = null, val mode: ResultMode = ResultMode.Previous)
+
+internal fun resultHighlightColor(mode: ResultMode): Color = when (mode) {
+    ResultMode.Previous -> Color(0xFF279ACB)
+    ResultMode.Baseline -> Color(0xFF5BAA45)
+}
+
+internal fun resultBorderColor(mode: ResultMode): Color = when (mode) {
+    ResultMode.Previous -> Color(0xFF279ACB)
+    ResultMode.Baseline -> Color(0xFF5BAA45)
+}
 
 fun featureHighlight(id: String): FaceHighlight = when (id.substringBefore('_').uppercase(Locale.ROOT)) {
     "AU01", "AU02", "AU04", "AU05", "AU45" -> FaceHighlight.Eyes
@@ -69,14 +80,14 @@ private fun ResultPageContent(page: ResultPage, initialHeading: (String) -> Stri
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(page.title, modifier = Modifier.fillMaxWidth(), color = Color(0xFF102D3D), fontSize = 26.sp)
-                    FaceMark(Modifier.weight(1f).fillMaxWidth(), highlight)
+                    FaceMark(Modifier.weight(1f).fillMaxWidth(), highlight, resultHighlightColor(page.mode))
                 }
                 ResultCards(visiblePage, initialHeading, list, Modifier.weight(1.4f).fillMaxHeight())
             }
         } else {
             Column(Modifier.fillMaxSize()) {
                 Text(page.title, color = Color(0xFF102D3D), fontSize = 26.sp)
-                FaceMark(Modifier.fillMaxWidth().height(150.dp), highlight)
+                FaceMark(Modifier.fillMaxWidth().height(150.dp), highlight, resultHighlightColor(page.mode))
                 ResultCards(visiblePage, initialHeading, list, Modifier.weight(1f))
             }
         }
@@ -91,7 +102,7 @@ private fun ResultCards(page: ResultPage, initialHeading: (String) -> String, li
     }
     LazyColumn(modifier.fillMaxWidth(), state = list, verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(vertical = 16.dp)) {
         itemsIndexed(page.features, key = { index, item -> "${item.id}:$index" }) { _, item ->
-            Column(Modifier.fillMaxWidth().border(1.5.dp, Color(0xFF102D3D), RoundedCornerShape(20.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.fillMaxWidth().border(1.5.dp, resultBorderColor(page.mode), RoundedCornerShape(20.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(if (page.initial) initialHeading(item.id) else item.description.orEmpty(), color = Color(0xFF102D3D), fontSize = 26.sp, lineHeight = 38.sp)
                 Text("スコア", color = Color(0xFF102D3D), fontSize = 22.sp)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
