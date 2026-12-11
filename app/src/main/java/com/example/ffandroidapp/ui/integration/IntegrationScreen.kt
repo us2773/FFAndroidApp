@@ -67,15 +67,14 @@ fun IntegrationScreen(coordinator: IntegrationCoordinator, registration: Registr
         }
     }
     BackHandler(enabled = stage == IntegrationStage.Recording || stage == IntegrationStage.Starting) { coordinator.cancelCapture() }
-    BackHandler(enabled = stage == IntegrationStage.Selecting) { coordinator.returnHome() }
-    BackHandler(enabled = stage == IntegrationStage.ConfirmingUser) { coordinator.openUserSelection() }
+    BackHandler(enabled = backDestination(stage) != null) { coordinator.navigateBack() }
     FFAndroidAppTheme {
         when (stage) {
             IntegrationStage.Home -> HomeScreen(onStart = coordinator::openUserSelection)
             IntegrationStage.Selecting -> UserSelectionScreen(users, registrationState,
                 onSelect = { user -> coordinator.users.select(user.userId); coordinator.selectUser() },
                 onRefresh = coordinator.users::refresh, onRegister = registration::register,
-                onDismissRegistration = registration::clear)
+                onDismissRegistration = registration::clear, onBack = coordinator::navigateBack)
             IntegrationStage.ConfirmingUser -> coordinator.selected?.let { user ->
                 UserConfirmationScreen(userName = user.name, onConfirm = coordinator::confirmUser)
             }
@@ -90,7 +89,8 @@ fun IntegrationScreen(coordinator: IntegrationCoordinator, registration: Registr
                     message = waitingMessages[messageIndex], onStart = {
                         if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) coordinator.startCapture()
                         else permission.launch(Manifest.permission.CAMERA)
-                    }, onCancel = coordinator::cancelCapture)
+                    }, onCancel = coordinator::cancelCapture,
+                    onBack = if (stage == IntegrationStage.Preparing) coordinator::navigateBack else null)
             }
             IntegrationStage.Results -> {
                 Column(Modifier.fillMaxSize()) {

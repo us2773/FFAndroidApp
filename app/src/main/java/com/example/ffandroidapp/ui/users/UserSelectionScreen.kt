@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ffandroidapp.api.UserIdentity
 import com.example.ffandroidapp.ui.common.FaceMark
+import com.example.ffandroidapp.ui.common.BackButton
 import com.example.ffandroidapp.users.UserSelectionState
 
 private val Ink = Color(0xFF102D3D)
@@ -38,7 +39,7 @@ private val Blue = Color(0xFF087BAF)
 
 @Composable
 fun UserSelectionScreen(users: UserSelectionState, registration: RegistrationState, onSelect: (UserIdentity) -> Unit,
-    onRefresh: () -> Unit, onRegister: (String) -> Unit, onDismissRegistration: () -> Unit) {
+    onRefresh: () -> Unit, onRegister: (String) -> Unit, onDismissRegistration: () -> Unit, onBack: () -> Unit) {
     var dialog by rememberSaveable { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("") }
     SelectionLayout {
@@ -67,6 +68,8 @@ fun UserSelectionScreen(users: UserSelectionState, registration: RegistrationSta
         Spacer(Modifier.height(16.dp))
         OutlinedButton(onClick = { name = ""; onDismissRegistration(); dialog = true }, enabled = !registration.busy,
             modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)) { Text("チェックは初めて？", fontSize = 21.sp) }
+        Spacer(Modifier.height(16.dp))
+        BackButton(onClick = onBack, modifier = Modifier.align(Alignment.End))
     }
     if (dialog && registration.registered == null) {
         AlertDialog(onDismissRequest = { if (!registration.busy) { dialog = false; onDismissRegistration() } },

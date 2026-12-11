@@ -81,6 +81,8 @@ class IntegrationCoordinator(
 
     fun returnHome() { stage = IntegrationStage.Home }
 
+    fun navigateBack() { backDestination(stage)?.let { stage = it } }
+
     fun selectUser() {
         val user = users.state.selected
         if (user == null) { notifyError("ユーザ選択", "ユーザが選択されていません"); return }
