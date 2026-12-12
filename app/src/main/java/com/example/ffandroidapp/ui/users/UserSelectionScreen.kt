@@ -42,7 +42,7 @@ fun UserSelectionScreen(users: UserSelectionState, registration: RegistrationSta
     onRefresh: () -> Unit, onRegister: (String) -> Unit, onDismissRegistration: () -> Unit, onBack: () -> Unit) {
     var dialog by rememberSaveable { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("") }
-    SelectionLayout {
+    SelectionLayout(onBack = onBack) {
         Column(Modifier.weight(1f).fillMaxWidth().border(1.5.dp, Ink, RoundedCornerShape(24.dp)).padding(20.dp)) {
             Text("名前を教えてね！", modifier = Modifier.fillMaxWidth(), color = Ink, fontSize = 26.sp, textAlign = TextAlign.Center)
             Spacer(Modifier.height(12.dp))
@@ -68,8 +68,6 @@ fun UserSelectionScreen(users: UserSelectionState, registration: RegistrationSta
         Spacer(Modifier.height(16.dp))
         OutlinedButton(onClick = { name = ""; onDismissRegistration(); dialog = true }, enabled = !registration.busy,
             modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)) { Text("チェックは初めて？", fontSize = 21.sp) }
-        Spacer(Modifier.height(16.dp))
-        BackButton(onClick = onBack, modifier = Modifier.align(Alignment.End))
     }
     if (dialog && registration.registered == null) {
         AlertDialog(onDismissRequest = { if (!registration.busy) { dialog = false; onDismissRegistration() } },
@@ -88,8 +86,8 @@ fun UserSelectionScreen(users: UserSelectionState, registration: RegistrationSta
 }
 
 @Composable
-fun UserConfirmationScreen(userName: String, onConfirm: () -> Unit) {
-    SelectionLayout {
+fun UserConfirmationScreen(userName: String, onConfirm: () -> Unit, onBack: () -> Unit) {
+    SelectionLayout(onBack = onBack) {
         Spacer(Modifier.weight(1f))
         Box(Modifier.fillMaxWidth().border(1.5.dp, Ink, RoundedCornerShape(24.dp)).padding(28.dp), contentAlignment = Alignment.Center) {
             Text("${userName}さんだね！\nそれではチェックを\nはじめるよ", textAlign = TextAlign.Center,
@@ -103,8 +101,9 @@ fun UserConfirmationScreen(userName: String, onConfirm: () -> Unit) {
 }
 
 @Composable
-private fun SelectionLayout(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().background(Color.White).padding(24.dp)) {
+private fun SelectionLayout(onBack: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+    Box(Modifier.fillMaxSize().background(Color.White)) {
+    Column(Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = if (onBack != null) 96.dp else 24.dp)) {
         Text("ユーザ選択", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(16.dp))
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
@@ -121,5 +120,9 @@ private fun SelectionLayout(content: @Composable ColumnScope.() -> Unit) {
                 }
             }
         }
+    }
+    if (onBack != null) {
+        BackButton(onClick = onBack, modifier = Modifier.align(Alignment.BottomStart).padding(start = 24.dp, bottom = 24.dp))
+    }
     }
 }

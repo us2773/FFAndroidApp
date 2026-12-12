@@ -1,6 +1,7 @@
 package com.example.ffandroidapp.ui.home
 
 import androidx.annotation.DrawableRes
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -42,6 +43,7 @@ private enum class HomeTab(val label: String, @DrawableRes val icon: Int) {
 @Composable
 fun HomeScreen(onStart: () -> Unit, modifier: Modifier = Modifier) {
     var selected by rememberSaveable { mutableStateOf(HomeTab.Record) }
+    BackHandler(enabled = selected != HomeTab.Record) { selected = HomeTab.Record }
     Column(modifier.fillMaxSize().background(Color.White)) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (selected == HomeTab.Record) {

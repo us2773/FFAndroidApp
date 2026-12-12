@@ -45,7 +45,7 @@ fun CaptureScreen(phase: CaptureUiPhase, remainingSeconds: Int, elapsedSeconds: 
         val availableHeight = maxHeight
         var headingHeightPx by remember { mutableIntStateOf(0) }
         val headingHeight = with(LocalDensity.current) { headingHeightPx.toDp() }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 24.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = if (phase == CaptureUiPhase.Preparing && onBack != null) 96.dp else 24.dp)) {
             Text(when (phase) {
                 CaptureUiPhase.Preparing -> "準備"
                 CaptureUiPhase.Recording -> "撮影中… 残り${remainingSeconds.coerceAtLeast(0)}秒"
@@ -57,19 +57,22 @@ fun CaptureScreen(phase: CaptureUiPhase, remainingSeconds: Int, elapsedSeconds: 
                 val faceHeight = (availableHeight - (48.dp + headingHeight) * 2).coerceAtLeast(216.dp)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(32.dp)) {
                     FaceMark(Modifier.weight(1f).height(faceHeight))
-                    CaptureContent(phase, elapsedSeconds, userName, message, onStart, onCancel, onBack, Modifier.weight(1.4f), faceHeight)
+                    CaptureContent(phase, elapsedSeconds, userName, message, onStart, onCancel, Modifier.weight(1.4f), faceHeight)
                 }
             } else {
                 FaceMark(Modifier.fillMaxWidth().height(216.dp))
                 Spacer(Modifier.height(24.dp))
-                CaptureContent(phase, elapsedSeconds, userName, message, onStart, onCancel, onBack, Modifier.fillMaxWidth())
+                CaptureContent(phase, elapsedSeconds, userName, message, onStart, onCancel, Modifier.fillMaxWidth())
             }
+        }
+        if (phase == CaptureUiPhase.Preparing && onBack != null) {
+            BackButton(onClick = onBack, modifier = Modifier.align(Alignment.BottomStart).padding(start = 24.dp, bottom = 24.dp))
         }
     }
 }
 
 @Composable
-private fun CaptureContent(phase: CaptureUiPhase, elapsedSeconds: Int, userName: String?, message: String?, onStart: () -> Unit, onCancel: () -> Unit, onBack: (() -> Unit)?, modifier: Modifier = Modifier, centerHeight: Dp? = null) {
+private fun CaptureContent(phase: CaptureUiPhase, elapsedSeconds: Int, userName: String?, message: String?, onStart: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier, centerHeight: Dp? = null) {
     var bubbleHeightPx by remember { mutableIntStateOf(0) }
     val bubbleHeight = with(LocalDensity.current) { bubbleHeightPx.toDp() }
     var displayedPhase by remember { mutableStateOf(phase) }
@@ -108,13 +111,9 @@ private fun CaptureContent(phase: CaptureUiPhase, elapsedSeconds: Int, userName:
         }
         if (phase != CaptureUiPhase.Analyzing) {
             Spacer(Modifier.height(20.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = if (phase == CaptureUiPhase.Preparing && onBack != null) Arrangement.End else Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                 Button(onClick = if (phase == CaptureUiPhase.Recording) onCancel else onStart, colors = ButtonDefaults.buttonColors(containerColor = Blue), modifier = Modifier.heightIn(min = 56.dp)) {
                     Text(if (phase == CaptureUiPhase.Recording) "中断" else "Start", fontSize = 20.sp, modifier = Modifier.padding(horizontal = 24.dp))
-                }
-                if (phase == CaptureUiPhase.Preparing && onBack != null) {
-                    Spacer(Modifier.width(12.dp))
-                    BackButton(onClick = onBack)
                 }
             }
         }

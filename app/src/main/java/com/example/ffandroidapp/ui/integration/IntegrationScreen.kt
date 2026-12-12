@@ -7,12 +7,16 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +72,7 @@ fun IntegrationScreen(coordinator: IntegrationCoordinator, registration: Registr
     }
     BackHandler(enabled = stage == IntegrationStage.Recording || stage == IntegrationStage.Starting) { coordinator.cancelCapture() }
     BackHandler(enabled = backDestination(stage) != null) { coordinator.navigateBack() }
+    BackHandler(enabled = stage == IntegrationStage.Saving || stage == IntegrationStage.Analyzing) { }
     FFAndroidAppTheme {
         when (stage) {
             IntegrationStage.Home -> HomeScreen(onStart = coordinator::openUserSelection)
@@ -76,7 +81,7 @@ fun IntegrationScreen(coordinator: IntegrationCoordinator, registration: Registr
                 onRefresh = coordinator.users::refresh, onRegister = registration::register,
                 onDismissRegistration = registration::clear, onBack = coordinator::navigateBack)
             IntegrationStage.ConfirmingUser -> coordinator.selected?.let { user ->
-                UserConfirmationScreen(userName = user.name, onConfirm = coordinator::confirmUser)
+                UserConfirmationScreen(userName = user.name, onConfirm = coordinator::confirmUser, onBack = coordinator::navigateBack)
             }
             IntegrationStage.Preparing, IntegrationStage.Starting, IntegrationStage.Recording, IntegrationStage.Saving, IntegrationStage.Analyzing -> {
                 val phase = when (stage) {
@@ -93,9 +98,19 @@ fun IntegrationScreen(coordinator: IntegrationCoordinator, registration: Registr
                     onBack = if (stage == IntegrationStage.Preparing) coordinator::navigateBack else null)
             }
             IntegrationStage.Results -> {
+                var confirmHome by rememberSaveable { mutableStateOf(false) }
+                BackHandler { confirmHome = true }
                 Column(Modifier.fillMaxSize()) {
                     ResultScreen(coordinator.pages, Modifier.weight(1f))
-                    OutlinedButton(onClick = coordinator::returnToSelection, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("ユーザ選択に戻る") }
+                    OutlinedButton(onClick = { confirmHome = true }, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("ホームに戻る") }
+                }
+                if (confirmHome) {
+                    AlertDialog(
+                        onDismissRequest = { confirmHome = false },
+                        title = { Text("ホームに戻りますか？") },
+                        confirmButton = { TextButton(onClick = { confirmHome = false; coordinator.returnFromResultsToHome() }) { Text("はい") } },
+                        dismissButton = { TextButton(onClick = { confirmHome = false }) { Text("いいえ") } },
+                    )
                 }
             }
         }

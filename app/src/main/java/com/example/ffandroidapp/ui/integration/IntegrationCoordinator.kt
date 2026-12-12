@@ -257,6 +257,12 @@ class IntegrationCoordinator(
         stage = IntegrationStage.Selecting
     }
 
+    fun returnFromResultsToHome() {
+        pages = emptyList()
+        selected = null
+        stage = IntegrationStage.Home
+    }
+
     fun notifyError(operation: String, detail: String) {
         Log.e("UIIntegration", "$operation: $detail")
         Toast.makeText(activity.applicationContext, "$operation で問題が発生しました。Logcatを確認してください", Toast.LENGTH_LONG).show()
