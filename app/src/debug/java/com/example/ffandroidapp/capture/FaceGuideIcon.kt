@@ -7,10 +7,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -61,17 +60,18 @@ internal fun FaceGuideIcon(state: UIState, modifier: Modifier = Modifier) {
                     val arcLeft = left + diameter * .2f
                     val arcWidth = diameter * .6f
                     val arcHeight = diameter * .4f
-                    val halfThickness = diameter * .03f
                     val start = if (state.abnormal) 205f else 25f
-                    val mouth = Path().apply {
-                        arcTo(Rect(arcLeft - halfThickness, mouthTop - halfThickness,
-                            arcLeft + arcWidth + halfThickness, mouthTop + arcHeight + halfThickness),
-                            start, 130f, false)
-                        arcTo(Rect(arcLeft + halfThickness, mouthTop + halfThickness,
-                            arcLeft + arcWidth - halfThickness, mouthTop + arcHeight - halfThickness),
-                            start + 130f, -130f, false)
-                        close()
+                    val centerLine = android.graphics.Path().apply {
+                        addArc(android.graphics.RectF(arcLeft, mouthTop, arcLeft + arcWidth, mouthTop + arcHeight), start, 130f)
                     }
+                    val outline = android.graphics.Path()
+                    android.graphics.Paint().apply {
+                        style = android.graphics.Paint.Style.STROKE
+                        strokeWidth = diameter * .06f
+                        strokeCap = android.graphics.Paint.Cap.ROUND
+                        getFillPath(centerLine, outline)
+                    }
+                    val mouth = outline.asComposePath()
                     // Clip each mouth half independently to show its dotted state.
                     for (side in listOf(Edge.LEFT, Edge.RIGHT)) {
                         val part = if (side == Edge.LEFT) FacePart.LEFT_MOUTH else FacePart.RIGHT_MOUTH
