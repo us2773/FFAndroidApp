@@ -15,13 +15,21 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.unit.dp
+
+internal fun featureScales(pitch: Float): Pair<Float, Float> {
+    val normalized = (pitch / 30f).coerceIn(-1f, 1f)
+    return (1f - normalized.coerceAtLeast(0f) * .25f) to
+        (1f + normalized.coerceAtMost(0f) * .25f)
+}
 
 @Composable
 internal fun FaceGuideIcon(state: UIState, modifier: Modifier = Modifier) {
     val yaw = animateFloatAsState(state.yaw, label = "yaw").value
     val pitch = animateFloatAsState(state.pitch, label = "pitch").value
     val roll = animateFloatAsState(state.roll, label = "roll").value
+    val (eyeScale, mouthScale) = featureScales(pitch)
     Box(modifier) {
         Canvas(Modifier.fillMaxSize().graphicsLayer {
             rotationX = pitch
@@ -44,8 +52,8 @@ internal fun FaceGuideIcon(state: UIState, modifier: Modifier = Modifier) {
                     val wholeDotted = state.display == FaceDisplay.MISSING || state.display == FaceDisplay.UNKNOWN
                     fun eye(x: Float, part: FacePart) {
                         val center = Offset(left + diameter * x, top + diameter * .30f)
-                        drawCircle(color, diameter * .075f, center,
-                            style = if (wholeDotted || part in state.hiddenParts) Stroke(width = diameter * .025f, pathEffect = dashes) else androidx.compose.ui.graphics.drawscope.Fill)
+                        drawCircle(color, diameter * .075f * eyeScale, center,
+                            style = if (wholeDotted || part in state.hiddenParts) Stroke(width = diameter * .025f * eyeScale, pathEffect = dashes) else androidx.compose.ui.graphics.drawscope.Fill)
                     }
                     eye(.25f, FacePart.LEFT_EYE)
                     eye(.75f, FacePart.RIGHT_EYE)
@@ -59,11 +67,13 @@ internal fun FaceGuideIcon(state: UIState, modifier: Modifier = Modifier) {
                             right = if (side == Edge.LEFT) cx else left + diameter,
                             bottom = top + diameter
                         ) {
-                            drawArc(color, if (state.abnormal) 205f else 25f, 130f, false,
+                            scale(mouthScale, pivot = Offset(cx, mouthTop + diameter * .2f)) {
+                              drawArc(color, if (state.abnormal) 205f else 25f, 130f, false,
                                 topLeft = Offset(left + diameter * .2f, mouthTop),
                                 size = Size(diameter * .6f, diameter * .4f),
                                 style = Stroke(width = diameter * .06f, cap = StrokeCap.Round,
                                     pathEffect = if (wholeDotted || part in state.hiddenParts) dashes else null))
+                            }
                         }
                     }
             }
