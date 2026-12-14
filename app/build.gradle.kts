@@ -55,6 +55,8 @@ android {
 }
 
 dependencies {
+    debugImplementation("androidx.camera:camera-view:1.4.1")
+    debugImplementation("com.google.mlkit:face-detection:16.1.7")
     implementation("androidx.camera:camera-camera2:1.4.1")
     implementation("androidx.camera:camera-lifecycle:1.4.1")
     implementation("androidx.camera:camera-video:1.4.1")

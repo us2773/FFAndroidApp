@@ -1,5 +1,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application android:usesCleartextTraffic="true">
+        <activity android:name=".capture.FaceGuideTestActivity" android:exported="true" android:label="顔検出・状態確認">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
         <activity android:name=".sample.SampleApiTestActivity" android:exported="true" android:label="サンプルAPI確認">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
