@@ -8,7 +8,7 @@ import org.junit.Test
 
 class BackNavigationTest {
     @Test fun `preparation and selection return through the intended screens`() {
-        assertEquals(IntegrationStage.Selecting, backDestination(IntegrationStage.Preparing))
+        assertEquals(IntegrationStage.ConfirmingUser, backDestination(IntegrationStage.Preparing))
         assertEquals(IntegrationStage.Home, backDestination(IntegrationStage.Selecting))
         assertEquals(IntegrationStage.Selecting, backDestination(IntegrationStage.ConfirmingUser))
     }

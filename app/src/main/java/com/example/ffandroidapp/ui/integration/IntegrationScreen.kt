@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.example.ffandroidapp.ui.capture.CaptureScreen
+import com.example.ffandroidapp.ui.capture.CapturePreparationScreen
 import com.example.ffandroidapp.ui.capture.CaptureUiPhase
 import com.example.ffandroidapp.ui.home.HomeScreen
 import com.example.ffandroidapp.ui.result.ResultScreen
@@ -83,7 +84,8 @@ fun IntegrationScreen(coordinator: IntegrationCoordinator, registration: Registr
             IntegrationStage.ConfirmingUser -> coordinator.selected?.let { user ->
                 UserConfirmationScreen(userName = user.name, onConfirm = coordinator::confirmUser, onBack = coordinator::navigateBack)
             }
-            IntegrationStage.Preparing, IntegrationStage.Starting, IntegrationStage.Recording, IntegrationStage.Saving, IntegrationStage.Analyzing -> {
+            IntegrationStage.Preparing -> CapturePreparationScreen(onStart = coordinator::startCapture, onBack = coordinator::navigateBack)
+            IntegrationStage.Starting, IntegrationStage.Recording, IntegrationStage.Saving, IntegrationStage.Analyzing -> {
                 val phase = when (stage) {
                     IntegrationStage.Recording -> CaptureUiPhase.Recording
                     IntegrationStage.Saving, IntegrationStage.Analyzing -> CaptureUiPhase.Analyzing
