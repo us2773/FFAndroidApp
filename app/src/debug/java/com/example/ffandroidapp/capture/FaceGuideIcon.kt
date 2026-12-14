@@ -4,19 +4,17 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.unit.dp
 
 internal fun featureScales(pitch: Float): Pair<Float, Float> {
     val normalized = (pitch / 30f).coerceIn(-1f, 1f)
@@ -51,8 +49,6 @@ internal fun FaceGuideIcon(state: UIState, modifier: Modifier = Modifier) {
                     val left = cx - diameter / 2f
                     val top = cy - diameter / 2f
                     val dashes = PathEffect.dashPathEffect(floatArrayOf(diameter * .025f, diameter * .025f))
-                    // Round caps extend beyond each dash, so leave a wider visible gap.
-                    val mouthDashes = PathEffect.dashPathEffect(floatArrayOf(diameter * .03f, diameter * .11f))
                     val wholeDotted = state.display == FaceDisplay.MISSING || state.display == FaceDisplay.UNKNOWN
                     fun eye(x: Float, part: FacePart) {
                         val center = Offset(eyePositionX(left, diameter, x, eyeScale), top + diameter * .30f)
@@ -62,6 +58,20 @@ internal fun FaceGuideIcon(state: UIState, modifier: Modifier = Modifier) {
                     eye(.25f, FacePart.LEFT_EYE)
                     eye(.75f, FacePart.RIGHT_EYE)
                     val mouthTop = top + diameter * if (state.abnormal) .58f else .36f
+                    val arcLeft = left + diameter * .2f
+                    val arcWidth = diameter * .6f
+                    val arcHeight = diameter * .4f
+                    val halfThickness = diameter * .03f
+                    val start = if (state.abnormal) 205f else 25f
+                    val mouth = Path().apply {
+                        arcTo(Rect(arcLeft - halfThickness, mouthTop - halfThickness,
+                            arcLeft + arcWidth + halfThickness, mouthTop + arcHeight + halfThickness),
+                            start, 130f, false)
+                        arcTo(Rect(arcLeft + halfThickness, mouthTop + halfThickness,
+                            arcLeft + arcWidth - halfThickness, mouthTop + arcHeight - halfThickness),
+                            start + 130f, -130f, false)
+                        close()
+                    }
                     // Clip each mouth half independently to show its dotted state.
                     for (side in listOf(Edge.LEFT, Edge.RIGHT)) {
                         val part = if (side == Edge.LEFT) FacePart.LEFT_MOUTH else FacePart.RIGHT_MOUTH
@@ -72,11 +82,10 @@ internal fun FaceGuideIcon(state: UIState, modifier: Modifier = Modifier) {
                             bottom = top + diameter
                         ) {
                             scale(mouthScale, pivot = Offset(cx, mouthTop + diameter * .2f)) {
-                              drawArc(color, if (state.abnormal) 205f else 25f, 130f, false,
-                                topLeft = Offset(left + diameter * .2f, mouthTop),
-                                size = Size(diameter * .6f, diameter * .4f),
-                                style = Stroke(width = diameter * .06f, cap = StrokeCap.Round,
-                                    pathEffect = if (wholeDotted || part in state.hiddenParts) mouthDashes else null))
+                                drawPath(mouth, color,
+                                    style = if (wholeDotted || part in state.hiddenParts)
+                                        Stroke(width = diameter * .025f, pathEffect = dashes)
+                                    else androidx.compose.ui.graphics.drawscope.Fill)
                             }
                         }
                     }
