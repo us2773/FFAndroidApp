@@ -12,9 +12,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -23,7 +23,12 @@ internal fun FaceGuideIcon(state: UIState, modifier: Modifier = Modifier) {
     val pitch = animateFloatAsState(state.pitch, label = "pitch").value
     val roll = animateFloatAsState(state.roll, label = "roll").value
     Box(modifier) {
-        Canvas(Modifier.fillMaxSize()) {
+        Canvas(Modifier.fillMaxSize().graphicsLayer {
+            rotationX = pitch
+            rotationY = -yaw
+            rotationZ = roll
+            cameraDistance = 1000f * density
+        }) {
             val color = if (state.abnormal) Color(0xFFC62828) else Color(0xFF087BAF)
             val unit = minOf(size.width, size.height)
             val diameter = unit * when {
@@ -32,15 +37,14 @@ internal fun FaceGuideIcon(state: UIState, modifier: Modifier = Modifier) {
                 state.display == FaceDisplay.MULTIPLE -> .53f
                 else -> .64f
             }
-            fun face(cx: Float, cy: Float, angle: Float, eyeShift: Float, verticalShift: Float) {
-                rotate(angle, Offset(cx, cy)) {
+            fun face(cx: Float, cy: Float) {
                     val left = cx - diameter / 2f
                     val top = cy - diameter / 2f
                     val dashes = PathEffect.dashPathEffect(floatArrayOf(diameter * .025f, diameter * .025f))
                     val wholeDotted = state.display == FaceDisplay.MISSING || state.display == FaceDisplay.UNKNOWN
                     fun dotted(edge: Edge) = wholeDotted || edge in state.outside
                     fun eye(x: Float, side: Edge) {
-                        val center = Offset(left + diameter * x + eyeShift, top + diameter * .30f + verticalShift)
+                        val center = Offset(left + diameter * x, top + diameter * .30f)
                         val dashed = dotted(Edge.TOP) || dotted(side)
                         drawCircle(color, diameter * .075f, center,
                             style = if (dashed) Stroke(width = diameter * .025f, pathEffect = dashes) else androidx.compose.ui.graphics.drawscope.Fill)
@@ -58,20 +62,18 @@ internal fun FaceGuideIcon(state: UIState, modifier: Modifier = Modifier) {
                             bottom = top + diameter
                         ) {
                             drawArc(color, if (state.abnormal) 205f else 25f, 130f, false,
-                                topLeft = Offset(left + diameter * .2f + eyeShift, mouthTop + verticalShift),
+                                topLeft = Offset(left + diameter * .2f, mouthTop),
                                 size = Size(diameter * .6f, diameter * .4f),
                                 style = Stroke(width = diameter * .06f, cap = StrokeCap.Round,
                                     pathEffect = if (dashed) dashes else null))
                         }
                     }
-                }
             }
             if (state.display == FaceDisplay.MULTIPLE) {
-                face(size.width * .42f, size.height * .42f, 0f, 0f, 0f)
-                face(size.width * .60f, size.height * .60f, 0f, 0f, 0f)
+                face(size.width * .42f, size.height * .42f)
+                face(size.width * .60f, size.height * .60f)
             } else {
-                face(size.width / 2f, size.height / 2f, -roll,
-                    -yaw / 30f * diameter * .09f, -pitch / 15f * diameter * .05f)
+                face(size.width / 2f, size.height / 2f)
             }
         }
     }

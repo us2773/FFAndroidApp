@@ -68,6 +68,10 @@ internal class UIStateStabilizer(private val delayMs: Long = 300L) {
         current = UIState()
         pending = null
     }
+    fun force(value: UIState) {
+        current = value
+        pending = null
+    }
 
     private fun category(value: UIState) = value.copy(yaw = 0f, pitch = 0f, roll = 0f)
 

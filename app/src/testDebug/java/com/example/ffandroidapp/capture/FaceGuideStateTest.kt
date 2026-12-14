@@ -45,4 +45,13 @@ class FaceGuideStateTest {
         assertEquals(good, stabilizer.update(bad, 600))
         assertEquals(bad, stabilizer.update(bad, 900))
     }
+
+    @Test fun staleDetectionForcesMissingAndCanRecover() {
+        val stabilizer = UIStateStabilizer(300)
+        val missing = UIState(FaceDisplay.MISSING, abnormal = true)
+        val good = projectFaceState(face)
+        stabilizer.force(missing)
+        assertEquals(missing, stabilizer.update(good, 100))
+        assertEquals(good, stabilizer.update(good, 400))
+    }
 }

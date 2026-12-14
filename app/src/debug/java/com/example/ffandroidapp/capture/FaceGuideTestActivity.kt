@@ -39,6 +39,7 @@ import com.google.mlkit.vision.face.FaceLandmark
 import java.util.concurrent.Executors
 import kotlin.math.abs
 import kotlin.math.min
+import kotlinx.coroutines.delay
 
 enum class Verdict { OK, NG, UNKNOWN }
 data class RowState(val name: String, val result: Verdict, val condition: String)
@@ -75,6 +76,21 @@ class GuideViewModel : ViewModel() {
     var uiState by mutableStateOf(UIState())
         private set
     private val stabilizer = UIStateStabilizer()
+    private var lastResultAt = SystemClock.elapsedRealtime()
+
+    fun startMonitoring() {
+        lastResultAt = SystemClock.elapsedRealtime()
+    }
+
+    fun checkForStaleResult(now: Long) {
+        if (now - lastResultAt >= 1000L && faceState.presence != FacePresence.ERROR) {
+            faceState = FaceState(presence = FacePresence.NONE)
+            val missing = projectFaceState(faceState)
+            stabilizer.force(missing)
+            uiState = missing
+            state = GuideState(message = "顔検出の更新を待っています", rows = unknownRows())
+        }
+    }
 
     fun error(message: String) {
         state = GuideState(message = message, rows = unknownRows())
@@ -84,6 +100,7 @@ class GuideViewModel : ViewModel() {
     }
 
     fun update(faces: List<Face>, width: Int, height: Int) {
+        lastResultAt = SystemClock.elapsedRealtime()
         val face = faces.singleOrNull()
         val oval = face?.getContour(FaceContour.FACE)?.points.orEmpty()
         faceState = FaceState(
@@ -194,6 +211,13 @@ private fun FaceCamera(vm: GuideViewModel, modifier: Modifier) {
             .setContourMode(FaceDetectorOptions.CONTOUR_MODE_ALL)
             .setMinFaceSize(0.05f)
             .build())
+    }
+    LaunchedEffect(vm) {
+        vm.startMonitoring()
+        while (true) {
+            delay(200)
+            vm.checkForStaleResult(SystemClock.elapsedRealtime())
+        }
     }
     DisposableEffect(owner) {
         var disposed = false
