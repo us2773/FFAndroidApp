@@ -23,6 +23,8 @@ internal fun featureScales(pitch: Float): Pair<Float, Float> {
     return (1f - normalized.coerceAtLeast(0f) * .25f) to
         (1f + normalized.coerceAtMost(0f) * .25f)
 }
+internal fun eyePositionX(faceLeft: Float, diameter: Float, normalPosition: Float, eyeScale: Float): Float =
+    faceLeft + diameter * (.5f + (normalPosition - .5f) * eyeScale)
 
 @Composable
 internal fun FaceGuideIcon(state: UIState, modifier: Modifier = Modifier) {
@@ -51,7 +53,7 @@ internal fun FaceGuideIcon(state: UIState, modifier: Modifier = Modifier) {
                     val dashes = PathEffect.dashPathEffect(floatArrayOf(diameter * .025f, diameter * .025f))
                     val wholeDotted = state.display == FaceDisplay.MISSING || state.display == FaceDisplay.UNKNOWN
                     fun eye(x: Float, part: FacePart) {
-                        val center = Offset(left + diameter * x, top + diameter * .30f)
+                        val center = Offset(eyePositionX(left, diameter, x, eyeScale), top + diameter * .30f)
                         drawCircle(color, diameter * .075f * eyeScale, center,
                             style = if (wholeDotted || part in state.hiddenParts) Stroke(width = diameter * .025f * eyeScale, pathEffect = dashes) else androidx.compose.ui.graphics.drawscope.Fill)
                     }
