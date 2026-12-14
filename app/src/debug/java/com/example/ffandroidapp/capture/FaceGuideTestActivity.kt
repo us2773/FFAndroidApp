@@ -3,6 +3,7 @@ package com.example.ffandroidapp.capture
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -69,14 +70,41 @@ data class GuideState(
 class GuideViewModel : ViewModel() {
     var state by mutableStateOf(GuideState())
         private set
+    var faceState by mutableStateOf(FaceState())
+        private set
+    var uiState by mutableStateOf(UIState())
+        private set
+    private val stabilizer = UIStateStabilizer()
 
     fun error(message: String) {
         state = GuideState(message = message, rows = unknownRows())
+        faceState = FaceState(presence = FacePresence.ERROR)
+        stabilizer.reset()
+        uiState = UIState()
     }
 
     fun update(faces: List<Face>, width: Int, height: Int) {
         val face = faces.singleOrNull()
         val oval = face?.getContour(FaceContour.FACE)?.points.orEmpty()
+        faceState = FaceState(
+            presence = when {
+                faces.isEmpty() -> FacePresence.NONE
+                faces.size > 1 -> FacePresence.MULTIPLE
+                else -> FacePresence.ONE
+            },
+            yaw = face?.headEulerAngleY,
+            pitch = face?.headEulerAngleX,
+            roll = face?.headEulerAngleZ,
+            distant = face?.let {
+                when (sizeVerdict(it.boundingBox.width(), width)) {
+                    Verdict.OK -> false
+                    Verdict.NG -> true
+                    Verdict.UNKNOWN -> null
+                }
+            },
+            outside = outsideEdges(oval.map { Marker(it.x, it.y) }, width, height)
+        )
+        uiState = stabilizer.update(projectFaceState(faceState), SystemClock.elapsedRealtime())
         val inside = ovalVerdict(oval.map { Marker(it.x, it.y) }, width, height)
         val rows = listOf(
             RowState("顔の検出", if (faces.isEmpty()) Verdict.NG else Verdict.OK, "顔を1つ以上検出"),
@@ -131,6 +159,7 @@ class FaceGuideTestActivity : ComponentActivity() {
                 }
                 val state = vm.state
                 LazyColumn(Modifier.weight(1f).fillMaxHeight().padding(12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    item { FaceGuideIcon(vm.uiState, Modifier.fillMaxWidth().height(180.dp)) }
                     item { Text(state.message, fontSize = 14.sp, color = Color.Black) }
                     items(state.rows.ifEmpty { unknownRows() }) { row ->
                         Column {

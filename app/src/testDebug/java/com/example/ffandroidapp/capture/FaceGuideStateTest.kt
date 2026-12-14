@@ -1,0 +1,48 @@
+package com.example.ffandroidapp.capture
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class FaceGuideStateTest {
+    private val face = FaceState(FacePresence.ONE, yaw = 0f, pitch = 0f, roll = 0f,
+        distant = false, outside = emptySet())
+
+    @Test fun prioritiesIgnoreHiddenValues() {
+        assertEquals(UIState(FaceDisplay.MULTIPLE, abnormal = true),
+            projectFaceState(face.copy(presence = FacePresence.MULTIPLE, distant = true, yaw = 90f)))
+        val distant = projectFaceState(face.copy(distant = true, yaw = 80f, outside = setOf(Edge.LEFT)))
+        assertEquals(UIState(FaceDisplay.DISTANT, abnormal = true), distant)
+        assertEquals(distant, projectFaceState(face.copy(distant = true, yaw = -12f)))
+        assertEquals(UIState(FaceDisplay.MISSING, abnormal = true),
+            projectFaceState(face.copy(presence = FacePresence.NONE)))
+    }
+
+    @Test fun anglesAreClampedAndCloseCombinesEdges() {
+        val result = projectFaceState(face.copy(yaw = 40f, pitch = -20f, roll = 60f,
+            outside = setOf(Edge.TOP, Edge.BOTTOM)))
+        assertEquals(30f, result.yaw)
+        assertEquals(-15f, result.pitch)
+        assertEquals(30f, result.roll)
+        assertEquals(true, result.abnormal)
+        assertEquals(true, result.close)
+        assertEquals(setOf(Edge.TOP, Edge.BOTTOM), result.outside)
+    }
+
+    @Test fun outsideUsesMirroredPreviewAndMargin() {
+        assertEquals(setOf(Edge.TOP, Edge.LEFT), outsideEdges(listOf(Marker(960f, 30f)), 1000, 800))
+        assertEquals(setOf(Edge.BOTTOM, Edge.RIGHT), outsideEdges(listOf(Marker(40f, 770f)), 1000, 800))
+        assertEquals(null, outsideEdges(emptyList(), 1000, 800))
+    }
+
+    @Test fun briefChangeDoesNotReachDisplay() {
+        val stabilizer = UIStateStabilizer(300)
+        val good = projectFaceState(face)
+        val bad = projectFaceState(face.copy(yaw = 40f))
+        stabilizer.update(good, 0)
+        assertEquals(good, stabilizer.update(good, 300))
+        assertEquals(good, stabilizer.update(bad, 400))
+        assertEquals(good, stabilizer.update(good, 500))
+        assertEquals(good, stabilizer.update(bad, 600))
+        assertEquals(bad, stabilizer.update(bad, 900))
+    }
+}
