@@ -1,6 +1,7 @@
 package com.example.ffandroidapp.capture
 
 enum class Edge { TOP, BOTTOM, LEFT, RIGHT }
+enum class FacePart { LEFT_EYE, RIGHT_EYE, LEFT_MOUTH, RIGHT_MOUTH }
 enum class FacePresence { LOADING, NONE, ONE, MULTIPLE, ERROR }
 data class FaceState(
     val presence: FacePresence = FacePresence.LOADING,
@@ -8,7 +9,8 @@ data class FaceState(
     val pitch: Float? = null,
     val roll: Float? = null,
     val distant: Boolean? = null,
-    val outside: Set<Edge>? = null
+    val outside: Set<Edge>? = null,
+    val hiddenParts: Set<FacePart>? = null
 )
 
 enum class FaceDisplay { UNKNOWN, MISSING, MULTIPLE, DISTANT, FACE }
@@ -18,7 +20,7 @@ data class UIState(
     val yaw: Float = 0f,
     val pitch: Float = 0f,
     val roll: Float = 0f,
-    val outside: Set<Edge> = emptySet(),
+    val hiddenParts: Set<FacePart> = emptySet(),
     val close: Boolean = false
 )
 
@@ -33,6 +35,24 @@ internal fun outsideEdges(points: List<Marker>, width: Int, height: Int): Set<Ed
     }
 }
 
+internal fun hiddenFaceParts(points: List<Marker>, width: Int, height: Int, centerX: Float, centerY: Float): Set<FacePart>? {
+    if (points.isEmpty() || width <= 0 || height <= 0) return null
+    return buildSet {
+        points.filter { it.x < width * .05f || it.x > width * .95f ||
+            it.y < height * .05f || it.y > height * .95f }.forEach { point ->
+            // Front camera is mirrored: the image's right side appears on the left.
+            val left = point.x > centerX
+            val upper = point.y < centerY
+            add(when {
+                left && upper -> FacePart.LEFT_EYE
+                left -> FacePart.LEFT_MOUTH
+                upper -> FacePart.RIGHT_EYE
+                else -> FacePart.RIGHT_MOUTH
+            })
+        }
+    }
+}
+
 internal fun projectFaceState(face: FaceState): UIState {
     when (face.presence) {
         FacePresence.LOADING, FacePresence.ERROR -> return UIState()
@@ -41,7 +61,7 @@ internal fun projectFaceState(face: FaceState): UIState {
         FacePresence.ONE -> Unit
     }
     if (face.distant == true) return UIState(display = FaceDisplay.DISTANT, abnormal = true)
-    if (face.distant == null || face.outside == null ||
+    if (face.distant == null || face.outside == null || face.hiddenParts == null ||
         face.yaw == null || face.pitch == null || face.roll == null ||
         !face.yaw.isFinite() || !face.pitch.isFinite() || !face.roll.isFinite()) return UIState()
     val outside = face.outside
@@ -51,10 +71,10 @@ internal fun projectFaceState(face: FaceState): UIState {
         display = FaceDisplay.FACE,
         abnormal = outside.isNotEmpty() || kotlin.math.abs(face.yaw) > 30f ||
             kotlin.math.abs(face.pitch) > 15f || kotlin.math.abs(face.roll) > 30f,
-        yaw = face.yaw.coerceIn(-30f, 30f),
-        pitch = face.pitch.coerceIn(-15f, 15f),
+        yaw = face.yaw.coerceIn(-30f, 30f) * 2f,
+        pitch = face.pitch.coerceIn(-15f, 15f) * 2f,
         roll = face.roll.coerceIn(-30f, 30f),
-        outside = outside,
+        hiddenParts = face.hiddenParts,
         close = close
     )
 }

@@ -5,7 +5,7 @@ import org.junit.Test
 
 class FaceGuideStateTest {
     private val face = FaceState(FacePresence.ONE, yaw = 0f, pitch = 0f, roll = 0f,
-        distant = false, outside = emptySet())
+        distant = false, outside = emptySet(), hiddenParts = emptySet())
 
     @Test fun prioritiesIgnoreHiddenValues() {
         assertEquals(UIState(FaceDisplay.MULTIPLE, abnormal = true),
@@ -19,19 +19,28 @@ class FaceGuideStateTest {
 
     @Test fun anglesAreClampedAndCloseCombinesEdges() {
         val result = projectFaceState(face.copy(yaw = 40f, pitch = -20f, roll = 60f,
-            outside = setOf(Edge.TOP, Edge.BOTTOM)))
-        assertEquals(30f, result.yaw)
-        assertEquals(-15f, result.pitch)
+            outside = setOf(Edge.TOP, Edge.BOTTOM), hiddenParts = setOf(FacePart.LEFT_EYE)))
+        assertEquals(60f, result.yaw)
+        assertEquals(-30f, result.pitch)
         assertEquals(30f, result.roll)
         assertEquals(true, result.abnormal)
         assertEquals(true, result.close)
-        assertEquals(setOf(Edge.TOP, Edge.BOTTOM), result.outside)
+        assertEquals(setOf(FacePart.LEFT_EYE), result.hiddenParts)
     }
 
     @Test fun outsideUsesMirroredPreviewAndMargin() {
         assertEquals(setOf(Edge.TOP, Edge.LEFT), outsideEdges(listOf(Marker(960f, 30f)), 1000, 800))
         assertEquals(setOf(Edge.BOTTOM, Edge.RIGHT), outsideEdges(listOf(Marker(40f, 770f)), 1000, 800))
         assertEquals(null, outsideEdges(emptyList(), 1000, 800))
+    }
+
+    @Test fun eachOutOfBoundsQuadrantHidesOnlyItsOwnPart() {
+        assertEquals(setOf(FacePart.LEFT_EYE), hiddenFaceParts(listOf(Marker(960f, 100f)), 1000, 800, 500f, 400f))
+        assertEquals(setOf(FacePart.LEFT_MOUTH), hiddenFaceParts(listOf(Marker(960f, 700f)), 1000, 800, 500f, 400f))
+        assertEquals(setOf(FacePart.RIGHT_EYE), hiddenFaceParts(listOf(Marker(40f, 100f)), 1000, 800, 500f, 400f))
+        assertEquals(setOf(FacePart.RIGHT_MOUTH), hiddenFaceParts(listOf(Marker(40f, 700f)), 1000, 800, 500f, 400f))
+        assertEquals(emptySet<FacePart>(), hiddenFaceParts(listOf(Marker(500f, 400f)), 1000, 800, 500f, 400f))
+        assertEquals(null, hiddenFaceParts(emptyList(), 1000, 800, 500f, 400f))
     }
 
     @Test fun briefChangeDoesNotReachDisplay() {

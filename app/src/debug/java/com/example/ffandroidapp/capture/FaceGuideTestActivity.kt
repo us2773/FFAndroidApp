@@ -119,7 +119,11 @@ class GuideViewModel : ViewModel() {
                     Verdict.UNKNOWN -> null
                 }
             },
-            outside = outsideEdges(oval.map { Marker(it.x, it.y) }, width, height)
+            outside = outsideEdges(oval.map { Marker(it.x, it.y) }, width, height),
+            hiddenParts = face?.let {
+                hiddenFaceParts(oval.map { point -> Marker(point.x, point.y) }, width, height,
+                    it.boundingBox.exactCenterX(), it.boundingBox.exactCenterY())
+            }
         )
         uiState = stabilizer.update(projectFaceState(faceState), SystemClock.elapsedRealtime())
         val inside = ovalVerdict(oval.map { Marker(it.x, it.y) }, width, height)
