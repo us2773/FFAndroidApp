@@ -102,8 +102,9 @@ fun UserConfirmationScreen(userName: String, onConfirm: () -> Unit, onBack: () -
 
 @Composable
 private fun SelectionLayout(onBack: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    Box(Modifier.fillMaxSize().background(Color.White)) {
-    Column(Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = if (onBack != null) 96.dp else 24.dp)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.White)) {
+    val bottomPadding = if (onBack != null && maxWidth < 600.dp) 96.dp else 24.dp
+    Column(Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = bottomPadding)) {
         Text("ユーザ選択", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(16.dp))
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
