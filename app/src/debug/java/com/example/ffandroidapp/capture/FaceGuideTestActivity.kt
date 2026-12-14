@@ -42,14 +42,20 @@ import kotlin.math.min
 enum class Verdict { OK, NG, UNKNOWN }
 data class RowState(val name: String, val result: Verdict, val condition: String)
 data class Marker(val x: Float, val y: Float)
-internal fun angleVerdict(value: Float?): Verdict = when {
+internal fun angleVerdict(value: Float?, limit: Float = 30f): Verdict = when {
     value == null || !value.isFinite() -> Verdict.UNKNOWN
-    abs(value) <= 30f -> Verdict.OK
+    abs(value) <= limit -> Verdict.OK
     else -> Verdict.NG
 }
 internal fun sizeVerdict(faceWidth: Int?, imageWidth: Int): Verdict = when {
     faceWidth == null || imageWidth <= 0 -> Verdict.UNKNOWN
-    faceWidth.toFloat() / imageWidth >= 0.05f -> Verdict.OK
+    faceWidth.toFloat() / imageWidth >= 0.20f -> Verdict.OK
+    else -> Verdict.NG
+}
+internal fun ovalVerdict(points: List<Marker>, width: Int, height: Int): Verdict = when {
+    points.isEmpty() || width <= 0 || height <= 0 -> Verdict.UNKNOWN
+    points.all { it.x >= width * 0.05f && it.x <= width * 0.95f &&
+        it.y >= height * 0.05f && it.y <= height * 0.95f } -> Verdict.OK
     else -> Verdict.NG
 }
 data class GuideState(
@@ -71,17 +77,15 @@ class GuideViewModel : ViewModel() {
     fun update(faces: List<Face>, width: Int, height: Int) {
         val face = faces.singleOrNull()
         val oval = face?.getContour(FaceContour.FACE)?.points.orEmpty()
-        val inside = if (oval.isEmpty()) Verdict.UNKNOWN else if (
-            oval.all { it.x >= 0 && it.x < width && it.y >= 0 && it.y < height }
-        ) Verdict.OK else Verdict.NG
+        val inside = ovalVerdict(oval.map { Marker(it.x, it.y) }, width, height)
         val rows = listOf(
             RowState("顔の検出", if (faces.isEmpty()) Verdict.NG else Verdict.OK, "顔を1つ以上検出"),
             RowState("顔の人数", if (faces.isEmpty()) Verdict.UNKNOWN else if (faces.size == 1) Verdict.OK else Verdict.NG, "顔を1つだけ検出"),
             RowState("左右の向き", angleVerdict(face?.headEulerAngleY), "正面から左右30°以内"),
-            RowState("上下の向き", angleVerdict(face?.headEulerAngleX), "正面から上下30°以内"),
+            RowState("上下の向き", angleVerdict(face?.headEulerAngleX, 15f), "正面から上下15°以内"),
             RowState("顔の傾き", angleVerdict(face?.headEulerAngleZ), "左右の傾きが30°以内"),
-            RowState("顔全体", inside, "顔の輪郭点がすべて画像内（検証用）"),
-            RowState("顔の大きさ", sizeVerdict(face?.boundingBox?.width(), width), "顔の検出枠の幅が画像幅の5%以上"),
+            RowState("顔全体", inside, "顔の輪郭点が画像の各辺から5%内側の範囲内（検証用）"),
+            RowState("顔の大きさ", sizeVerdict(face?.boundingBox?.width(), width), "顔の検出枠の幅が画像幅の20%以上"),
             RowState("輪郭の取得", if (face == null) Verdict.UNKNOWN else if (oval.isNotEmpty()) Verdict.OK else Verdict.NG, "顔の輪郭点を取得（遮蔽の判定ではない）")
         )
         val landmarkTypes = listOf(FaceLandmark.LEFT_EYE, FaceLandmark.RIGHT_EYE, FaceLandmark.NOSE_BASE,
@@ -100,10 +104,10 @@ private fun unknownRows() = listOf(
     "顔の検出" to "顔を1つ以上検出",
     "顔の人数" to "顔を1つだけ検出",
     "左右の向き" to "正面から左右30°以内",
-    "上下の向き" to "正面から上下30°以内",
+    "上下の向き" to "正面から上下15°以内",
     "顔の傾き" to "左右の傾きが30°以内",
-    "顔全体" to "顔の輪郭点がすべて画像内（検証用）",
-    "顔の大きさ" to "顔の検出枠の幅が画像幅の5%以上",
+    "顔全体" to "顔の輪郭点が画像の各辺から5%内側の範囲内（検証用）",
+    "顔の大きさ" to "顔の検出枠の幅が画像幅の20%以上",
     "輪郭の取得" to "顔の輪郭点を取得（遮蔽の判定ではない）"
 ).map { (name, condition) -> RowState(name, Verdict.UNKNOWN, condition) }
 
@@ -156,7 +160,7 @@ private fun FaceCamera(vm: GuideViewModel, modifier: Modifier) {
     val executor = remember { Executors.newSingleThreadExecutor() }
     val detector = remember {
         FaceDetection.getClient(FaceDetectorOptions.Builder()
-            .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_ACCURATE)
+            .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
             .setLandmarkMode(FaceDetectorOptions.LANDMARK_MODE_ALL)
             .setContourMode(FaceDetectorOptions.CONTOUR_MODE_ALL)
             .setMinFaceSize(0.05f)
