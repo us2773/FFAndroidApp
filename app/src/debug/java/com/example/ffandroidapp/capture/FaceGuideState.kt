@@ -14,8 +14,13 @@ data class FaceState(
 )
 
 enum class FaceDisplay { UNKNOWN, MISSING, MULTIPLE, DISTANT, FACE }
+enum class FaceGuidance {
+    UNKNOWN, FACE_NOT_DETECTED, MULTIPLE_FACES, MOVE_CLOSER, MOVE_FARTHER_AWAY,
+    FACE_OUT_OF_FRAME, FACE_FORWARD, STRAIGHTEN_HEAD, READY
+}
 data class UIState(
     val display: FaceDisplay = FaceDisplay.UNKNOWN,
+    val guidance: FaceGuidance = FaceGuidance.UNKNOWN,
     val abnormal: Boolean = false,
     val yaw: Float = 0f,
     val pitch: Float = 0f,
@@ -56,21 +61,28 @@ internal fun hiddenFaceParts(points: List<Marker>, width: Int, height: Int, cent
 internal fun projectFaceState(face: FaceState): UIState {
     when (face.presence) {
         FacePresence.LOADING, FacePresence.ERROR -> return UIState()
-        FacePresence.NONE -> return UIState(display = FaceDisplay.MISSING, abnormal = true)
-        FacePresence.MULTIPLE -> return UIState(display = FaceDisplay.MULTIPLE, abnormal = true)
+        FacePresence.NONE -> return UIState(display = FaceDisplay.MISSING, guidance = FaceGuidance.FACE_NOT_DETECTED, abnormal = true)
+        FacePresence.MULTIPLE -> return UIState(display = FaceDisplay.MULTIPLE, guidance = FaceGuidance.MULTIPLE_FACES, abnormal = true)
         FacePresence.ONE -> Unit
     }
-    if (face.distant == true) return UIState(display = FaceDisplay.DISTANT, abnormal = true)
+    if (face.distant == true) return UIState(display = FaceDisplay.DISTANT, guidance = FaceGuidance.MOVE_CLOSER, abnormal = true)
     if (face.distant == null || face.outside == null || face.hiddenParts == null ||
         face.yaw == null || face.pitch == null || face.roll == null ||
         !face.yaw.isFinite() || !face.pitch.isFinite() || !face.roll.isFinite()) return UIState()
     val outside = face.outside
     val close = (Edge.TOP in outside && Edge.BOTTOM in outside) ||
         (Edge.LEFT in outside && Edge.RIGHT in outside)
+    val guidance = when {
+        close -> FaceGuidance.MOVE_FARTHER_AWAY
+        outside.isNotEmpty() -> FaceGuidance.FACE_OUT_OF_FRAME
+        kotlin.math.abs(face.yaw) > 30f || kotlin.math.abs(face.pitch) > 15f -> FaceGuidance.FACE_FORWARD
+        kotlin.math.abs(face.roll) > 30f -> FaceGuidance.STRAIGHTEN_HEAD
+        else -> FaceGuidance.READY
+    }
     return UIState(
         display = FaceDisplay.FACE,
-        abnormal = outside.isNotEmpty() || kotlin.math.abs(face.yaw) > 30f ||
-            kotlin.math.abs(face.pitch) > 15f || kotlin.math.abs(face.roll) > 30f,
+        guidance = guidance,
+        abnormal = guidance != FaceGuidance.READY,
         yaw = face.yaw.coerceIn(-30f, 30f) * 2f,
         pitch = face.pitch.coerceIn(-15f, 15f) * 2f,
         roll = face.roll.coerceIn(-30f, 30f),

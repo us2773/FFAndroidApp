@@ -8,12 +8,12 @@ class FaceGuideStateTest {
         distant = false, outside = emptySet(), hiddenParts = emptySet())
 
     @Test fun prioritiesIgnoreHiddenValues() {
-        assertEquals(UIState(FaceDisplay.MULTIPLE, abnormal = true),
+        assertEquals(UIState(FaceDisplay.MULTIPLE, FaceGuidance.MULTIPLE_FACES, abnormal = true),
             projectFaceState(face.copy(presence = FacePresence.MULTIPLE, distant = true, yaw = 90f)))
         val distant = projectFaceState(face.copy(distant = true, yaw = 80f, outside = setOf(Edge.LEFT)))
-        assertEquals(UIState(FaceDisplay.DISTANT, abnormal = true), distant)
+        assertEquals(UIState(FaceDisplay.DISTANT, FaceGuidance.MOVE_CLOSER, abnormal = true), distant)
         assertEquals(distant, projectFaceState(face.copy(distant = true, yaw = -12f)))
-        assertEquals(UIState(FaceDisplay.MISSING, abnormal = true),
+        assertEquals(UIState(FaceDisplay.MISSING, FaceGuidance.FACE_NOT_DETECTED, abnormal = true),
             projectFaceState(face.copy(presence = FacePresence.NONE)))
     }
 
@@ -57,10 +57,29 @@ class FaceGuideStateTest {
 
     @Test fun staleDetectionForcesMissingAndCanRecover() {
         val stabilizer = UIStateStabilizer(300)
-        val missing = UIState(FaceDisplay.MISSING, abnormal = true)
+        val missing = UIState(FaceDisplay.MISSING, FaceGuidance.FACE_NOT_DETECTED, abnormal = true)
         val good = projectFaceState(face)
         stabilizer.force(missing)
         assertEquals(missing, stabilizer.update(good, 100))
         assertEquals(good, stabilizer.update(good, 400))
+    }
+
+    @Test fun guidanceFollowsPriorityAndHandlesUnknown() {
+        assertEquals(FaceGuidance.UNKNOWN, projectFaceState(FaceState()).guidance)
+        assertEquals(FaceGuidance.UNKNOWN, projectFaceState(face.copy(yaw = null)).guidance)
+        assertEquals(FaceGuidance.FACE_NOT_DETECTED,
+            projectFaceState(face.copy(presence = FacePresence.NONE, distant = true)).guidance)
+        assertEquals(FaceGuidance.MULTIPLE_FACES,
+            projectFaceState(face.copy(presence = FacePresence.MULTIPLE, distant = true)).guidance)
+        assertEquals(FaceGuidance.MOVE_CLOSER,
+            projectFaceState(face.copy(distant = true, outside = setOf(Edge.TOP), yaw = 45f)).guidance)
+        assertEquals(FaceGuidance.MOVE_FARTHER_AWAY,
+            projectFaceState(face.copy(outside = setOf(Edge.TOP, Edge.BOTTOM), yaw = 45f)).guidance)
+        assertEquals(FaceGuidance.FACE_OUT_OF_FRAME,
+            projectFaceState(face.copy(outside = setOf(Edge.TOP), yaw = 45f)).guidance)
+        assertEquals(FaceGuidance.FACE_FORWARD, projectFaceState(face.copy(yaw = 31f, roll = 31f)).guidance)
+        assertEquals(FaceGuidance.FACE_FORWARD, projectFaceState(face.copy(pitch = -16f)).guidance)
+        assertEquals(FaceGuidance.STRAIGHTEN_HEAD, projectFaceState(face.copy(roll = -31f)).guidance)
+        assertEquals(FaceGuidance.READY, projectFaceState(face).guidance)
     }
 }
