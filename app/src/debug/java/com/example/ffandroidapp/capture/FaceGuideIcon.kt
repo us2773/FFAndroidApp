@@ -27,7 +27,7 @@ internal fun FaceGuideIcon(state: UIState, modifier: Modifier = Modifier) {
             rotationX = pitch
             rotationY = -yaw
             rotationZ = roll
-            cameraDistance = 1000f * density
+            cameraDistance = 250f * density
         }) {
             val color = if (state.abnormal) Color(0xFFC62828) else Color(0xFF087BAF)
             val unit = minOf(size.width, size.height)
@@ -43,18 +43,16 @@ internal fun FaceGuideIcon(state: UIState, modifier: Modifier = Modifier) {
                     val dashes = PathEffect.dashPathEffect(floatArrayOf(diameter * .025f, diameter * .025f))
                     val wholeDotted = state.display == FaceDisplay.MISSING || state.display == FaceDisplay.UNKNOWN
                     fun eye(x: Float, part: FacePart) {
-                        if (!wholeDotted && part in state.hiddenParts) return
                         val center = Offset(left + diameter * x, top + diameter * .30f)
                         drawCircle(color, diameter * .075f, center,
-                            style = if (wholeDotted) Stroke(width = diameter * .025f, pathEffect = dashes) else androidx.compose.ui.graphics.drawscope.Fill)
+                            style = if (wholeDotted || part in state.hiddenParts) Stroke(width = diameter * .025f, pathEffect = dashes) else androidx.compose.ui.graphics.drawscope.Fill)
                     }
                     eye(.25f, FacePart.LEFT_EYE)
                     eye(.75f, FacePart.RIGHT_EYE)
                     val mouthTop = top + diameter * if (state.abnormal) .58f else .36f
-                    // Clip each mouth half independently so a hidden half is not drawn.
+                    // Clip each mouth half independently to show its dotted state.
                     for (side in listOf(Edge.LEFT, Edge.RIGHT)) {
                         val part = if (side == Edge.LEFT) FacePart.LEFT_MOUTH else FacePart.RIGHT_MOUTH
-                        if (!wholeDotted && part in state.hiddenParts) continue
                         clipRect(
                             left = if (side == Edge.LEFT) left else cx,
                             top = top,
@@ -65,7 +63,7 @@ internal fun FaceGuideIcon(state: UIState, modifier: Modifier = Modifier) {
                                 topLeft = Offset(left + diameter * .2f, mouthTop),
                                 size = Size(diameter * .6f, diameter * .4f),
                                 style = Stroke(width = diameter * .06f, cap = StrokeCap.Round,
-                                    pathEffect = if (wholeDotted) dashes else null))
+                                    pathEffect = if (wholeDotted || part in state.hiddenParts) dashes else null))
                         }
                     }
             }
