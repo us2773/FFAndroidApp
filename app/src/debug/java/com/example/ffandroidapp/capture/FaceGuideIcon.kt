@@ -51,6 +51,8 @@ internal fun FaceGuideIcon(state: UIState, modifier: Modifier = Modifier) {
                     val left = cx - diameter / 2f
                     val top = cy - diameter / 2f
                     val dashes = PathEffect.dashPathEffect(floatArrayOf(diameter * .025f, diameter * .025f))
+                    // Round caps extend beyond each dash, so leave a wider visible gap.
+                    val mouthDashes = PathEffect.dashPathEffect(floatArrayOf(diameter * .03f, diameter * .11f))
                     val wholeDotted = state.display == FaceDisplay.MISSING || state.display == FaceDisplay.UNKNOWN
                     fun eye(x: Float, part: FacePart) {
                         val center = Offset(eyePositionX(left, diameter, x, eyeScale), top + diameter * .30f)
@@ -74,7 +76,7 @@ internal fun FaceGuideIcon(state: UIState, modifier: Modifier = Modifier) {
                                 topLeft = Offset(left + diameter * .2f, mouthTop),
                                 size = Size(diameter * .6f, diameter * .4f),
                                 style = Stroke(width = diameter * .06f, cap = StrokeCap.Round,
-                                    pathEffect = if (wholeDotted || part in state.hiddenParts) dashes else null))
+                                    pathEffect = if (wholeDotted || part in state.hiddenParts) mouthDashes else null))
                             }
                         }
                     }
