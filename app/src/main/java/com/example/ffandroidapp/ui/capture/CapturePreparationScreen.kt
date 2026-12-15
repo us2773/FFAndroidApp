@@ -3,6 +3,7 @@ package com.example.ffandroidapp.ui.capture
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.SystemClock
+import androidx.camera.view.PreviewView
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -47,9 +48,14 @@ internal fun guidanceText(guidance: FaceGuidance): String = when (guidance) {
 
 @androidx.camera.core.ExperimentalGetImage
 @Composable
-internal fun CapturePreparationScreen(onStart: () -> Unit, onBack: () -> Unit) {
+internal fun CapturePreparationScreen(onStart: () -> Unit, onBack: () -> Unit,
+    showPreview: Boolean, onTogglePreview: () -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
+    val previewView = remember(context) { PreviewView(context).apply {
+        implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+        scaleType = PreviewView.ScaleType.FIT_CENTER
+    } }
     val vm = remember { GuideViewModel() }
     var granted by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
@@ -61,6 +67,9 @@ internal fun CapturePreparationScreen(onStart: () -> Unit, onBack: () -> Unit) {
         camera?.start()
         onDispose { camera?.close() }
     }
+    LaunchedEffect(camera, showPreview) {
+        camera?.setPreviewSurface(if (showPreview) previewView.surfaceProvider else null)
+    }
     LaunchedEffect(camera) {
         if (camera != null) while (true) {
             delay(200)
@@ -69,7 +78,9 @@ internal fun CapturePreparationScreen(onStart: () -> Unit, onBack: () -> Unit) {
     }
     val state = vm.uiState
     FaceScreenLayout(title = "準備", onBack = onBack,
-        face = { modifier -> FaceGuideIcon(state, modifier) },
+        footerAction = { CameraToggle(showPreview, onTogglePreview) },
+        face = { modifier -> CameraFlipFace(state, showPreview, previewView,
+            vm.state.width, vm.state.height, camera?.previewError, modifier) },
         content = { modifier ->
             PreparationContent(state.guidance, granted, { request.launch(Manifest.permission.CAMERA) },
                 { camera?.close(); onStart() }, modifier)

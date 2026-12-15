@@ -3,6 +3,7 @@ package com.example.ffandroidapp.ui.integration
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.SystemClock
+import androidx.camera.view.PreviewView
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -52,13 +53,23 @@ fun IntegrationScreen(coordinator: IntegrationCoordinator, registration: Registr
     val measurement = coordinator.measurement.state
     val registrationState = registration.state
     val stage = coordinator.stage
+    var showPreview by rememberSaveable { mutableStateOf(false) }
+    val recordingPreview = remember(context) { PreviewView(context).apply {
+        implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+        scaleType = PreviewView.ScaleType.FIT_CENTER
+    } }
+    var recordingCamera by remember { mutableStateOf<FaceGuideCamera?>(null) }
     val recordingFace = remember { GuideViewModel() }
     val lifecycleOwner = LocalLifecycleOwner.current
     if (stage == IntegrationStage.Recording) {
         DisposableEffect(lifecycleOwner) {
             val camera = FaceGuideCamera(context, lifecycleOwner, recordingFace)
+            recordingCamera = camera
             camera.start()
-            onDispose { camera.close() }
+            onDispose {
+                camera.close()
+                if (recordingCamera === camera) recordingCamera = null
+            }
         }
         LaunchedEffect(lifecycleOwner) {
             while (true) {
@@ -66,6 +77,9 @@ fun IntegrationScreen(coordinator: IntegrationCoordinator, registration: Registr
                 recordingFace.checkForStaleResult(SystemClock.elapsedRealtime())
             }
         }
+    }
+    LaunchedEffect(recordingCamera, showPreview) {
+        recordingCamera?.setPreviewSurface(if (showPreview) recordingPreview.surfaceProvider else null)
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) coordinator.startCapture() else coordinator.permissionDenied()
@@ -79,6 +93,7 @@ fun IntegrationScreen(coordinator: IntegrationCoordinator, registration: Registr
     var messageIndex by remember { mutableIntStateOf(0) }
     LaunchedEffect(stage) {
         when (stage) {
+            IntegrationStage.Home, IntegrationStage.Selecting -> showPreview = false
             IntegrationStage.Recording -> messageIndex = 0
             IntegrationStage.Analyzing -> {
                 delay(1_000)
@@ -104,7 +119,8 @@ fun IntegrationScreen(coordinator: IntegrationCoordinator, registration: Registr
             IntegrationStage.ConfirmingUser -> coordinator.selected?.let { user ->
                 UserConfirmationScreen(userName = user.name, onConfirm = coordinator::confirmUser, onBack = coordinator::navigateBack)
             }
-            IntegrationStage.Preparing -> CapturePreparationScreen(onStart = coordinator::startCapture, onBack = coordinator::navigateBack)
+            IntegrationStage.Preparing -> CapturePreparationScreen(onStart = coordinator::startCapture, onBack = coordinator::navigateBack,
+                showPreview = showPreview, onTogglePreview = { showPreview = !showPreview })
             IntegrationStage.Starting, IntegrationStage.Recording, IntegrationStage.Saving, IntegrationStage.Analyzing -> {
                 val phase = when (stage) {
                     IntegrationStage.Recording -> CaptureUiPhase.Recording
@@ -114,6 +130,10 @@ fun IntegrationScreen(coordinator: IntegrationCoordinator, registration: Registr
                 CaptureScreen(phase = phase, remainingSeconds = (10 - coordinator.elapsedSeconds).coerceAtLeast(0),
                     elapsedSeconds = coordinator.elapsedSeconds, userName = coordinator.selected?.name,
                     faceState = recordingFace.uiState,
+                    previewView = recordingPreview, showPreview = showPreview,
+                    onTogglePreview = { showPreview = !showPreview },
+                    imageWidth = recordingFace.state.width, imageHeight = recordingFace.state.height,
+                    previewError = recordingCamera?.previewError,
                     message = waitingMessages[messageIndex], onStart = {
                         if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) coordinator.startCapture()
                         else permission.launch(Manifest.permission.CAMERA)

@@ -17,6 +17,7 @@ internal fun FaceScreenLayout(
     title: String,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    footerAction: (@Composable () -> Unit)? = null,
     face: @Composable (Modifier) -> Unit,
     content: @Composable (Modifier) -> Unit,
 ) {
@@ -43,8 +44,13 @@ internal fun FaceScreenLayout(
                     }
                 }
             }
-            Box(Modifier.fillMaxWidth().height(72.dp), contentAlignment = Alignment.BottomStart) {
+            Row(Modifier.fillMaxWidth().height(72.dp), verticalAlignment = Alignment.Bottom) {
                 if (onBack != null) BackButton(onClick = onBack)
+                else if (footerAction != null) Spacer(Modifier.width(120.dp))
+                if (footerAction != null) {
+                    Spacer(Modifier.width(12.dp))
+                    footerAction()
+                }
             }
         }
     }

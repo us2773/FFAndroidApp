@@ -3,9 +3,13 @@ package com.example.ffandroidapp.capture
 import android.content.Context
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetectorOptions
@@ -26,6 +30,10 @@ internal class FaceGuideCamera(context: Context, private val owner: LifecycleOwn
     @Volatile private var closed = false
     private var provider: ProcessCameraProvider? = null
     private var analysis: ImageAnalysis? = null
+    private var preview: Preview? = null
+    private var desiredSurface: Preview.SurfaceProvider? = null
+    var previewError by mutableStateOf<String?>(null)
+        private set
 
     fun start() {
         vm.startMonitoring()
@@ -55,16 +63,46 @@ internal class FaceGuideCamera(context: Context, private val owner: LifecycleOwn
                     }
                 }
                 cameraProvider.bindToLifecycle(owner, CameraSelector.DEFAULT_FRONT_CAMERA, useCase)
+                bindPreviewIfNeeded()
             } catch (e: Exception) {
                 if (!closed) vm.error("カメラを開始できません")
             }
         }, main)
     }
 
+    fun setPreviewSurface(surface: Preview.SurfaceProvider?) {
+        if (closed) return
+        desiredSurface = surface
+        if (surface == null) {
+            preview?.let { provider?.unbind(it) }
+            preview = null
+            previewError = null
+        } else {
+            bindPreviewIfNeeded()
+        }
+    }
+
+    private fun bindPreviewIfNeeded() {
+        val cameraProvider = provider ?: return
+        val surface = desiredSurface ?: return
+        if (closed || preview != null) return
+        val useCase = Preview.Builder().build().also { it.setSurfaceProvider(surface) }
+        try {
+            cameraProvider.bindToLifecycle(owner, CameraSelector.DEFAULT_FRONT_CAMERA, useCase)
+            preview = useCase
+            previewError = null
+        } catch (e: Exception) {
+            cameraProvider.unbind(useCase)
+            previewError = "カメラ画面を表示できません"
+        }
+    }
+
     fun close() {
         if (closed) return
         closed = true
         analysis?.clearAnalyzer()
+        preview?.let { provider?.unbind(it) }
+        preview = null
         analysis?.let { provider?.unbind(it) }
         analysis = null
         detector.close()
