@@ -74,12 +74,13 @@ fun IntegrationScreen(coordinator: IntegrationCoordinator, registration: Registr
         LaunchedEffect(lifecycleOwner) {
             while (true) {
                 delay(200)
+                recordingCamera?.refreshPreview()
                 recordingFace.checkForStaleResult(SystemClock.elapsedRealtime())
             }
         }
     }
     LaunchedEffect(recordingCamera, showPreview) {
-        recordingCamera?.setPreviewSurface(if (showPreview) recordingPreview.surfaceProvider else null)
+        recordingCamera?.setPreviewView(if (showPreview) recordingPreview else null)
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) coordinator.startCapture() else coordinator.permissionDenied()
@@ -132,7 +133,7 @@ fun IntegrationScreen(coordinator: IntegrationCoordinator, registration: Registr
                     faceState = recordingFace.uiState,
                     previewView = recordingPreview, showPreview = showPreview,
                     onTogglePreview = { showPreview = !showPreview },
-                    imageWidth = recordingFace.state.width, imageHeight = recordingFace.state.height,
+                    previewAspect = recordingCamera?.previewAspect,
                     previewError = recordingCamera?.previewError,
                     message = waitingMessages[messageIndex], onStart = {
                         if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) coordinator.startCapture()

@@ -19,12 +19,11 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.example.ffandroidapp.capture.FaceGuideIcon
 import com.example.ffandroidapp.capture.UIState
 
-internal const val PREVIEW_WIDTH_FRACTION = .5f
-internal const val PREVIEW_HEIGHT_FRACTION = .6f
-internal fun previewCropAspect(imageWidth: Int, imageHeight: Int): Float =
-    if (imageWidth > 1 && imageHeight > 1)
-        imageWidth.toFloat() / imageHeight * (PREVIEW_WIDTH_FRACTION / PREVIEW_HEIGHT_FRACTION)
-    else 5f / 8f
+internal const val PREVIEW_WIDTH_FRACTION = .6f
+internal const val PREVIEW_HEIGHT_FRACTION = .7f
+internal fun previewCropAspect(sourceAspect: Float?): Float =
+    (sourceAspect?.takeIf { it.isFinite() && it > 0f } ?: .75f) *
+        (PREVIEW_WIDTH_FRACTION / PREVIEW_HEIGHT_FRACTION)
 
 @Composable
 internal fun CameraToggle(showPreview: Boolean, onToggle: () -> Unit) {
@@ -39,8 +38,7 @@ internal fun CameraFlipFace(
     state: UIState,
     showPreview: Boolean,
     previewView: PreviewView,
-    imageWidth: Int,
-    imageHeight: Int,
+    previewAspect: Float?,
     previewError: String?,
     modifier: Modifier = Modifier
 ) {
@@ -58,9 +56,10 @@ internal fun CameraFlipFace(
         rotationY = rotation.value
         cameraDistance = 800f * density
     }, contentAlignment = Alignment.Center) {
-        if (displayedPreview) {
-            BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                val ratio = previewCropAspect(imageWidth, imageHeight)
+        BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer {
+            alpha = if (displayedPreview) 1f else 0f
+        }, contentAlignment = Alignment.Center) {
+                val ratio = previewCropAspect(previewAspect)
                 val cropWidth = minOf(maxWidth, maxHeight * ratio)
                 val cropHeight = cropWidth / ratio
                 Box(Modifier.size(cropWidth, cropHeight).clipToBounds().background(Color.Black),
@@ -69,7 +68,7 @@ internal fun CameraFlipFace(
                         cropWidth / PREVIEW_WIDTH_FRACTION, cropHeight / PREVIEW_HEIGHT_FRACTION))
                     if (previewError != null) Text(previewError, color = Color.White, fontSize = 14.sp)
                 }
-            }
-        } else FaceGuideIcon(state, Modifier.fillMaxSize())
+        }
+        if (!displayedPreview) FaceGuideIcon(state, Modifier.fillMaxSize())
     }
 }

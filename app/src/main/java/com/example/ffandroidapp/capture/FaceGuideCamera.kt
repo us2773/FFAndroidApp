@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
+import androidx.camera.view.PreviewView
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
@@ -14,6 +15,12 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetectorOptions
 import java.util.concurrent.Executors
+
+internal fun rotatedPreviewAspect(width: Int, height: Int, rotation: Int): Float? {
+    if (width <= 0 || height <= 0) return null
+    return if (rotation == 90 || rotation == 270) height.toFloat() / width
+    else width.toFloat() / height
+}
 
 /** Owns only the analysis use case; the recording controller owns its own camera use case. */
 @androidx.camera.core.ExperimentalGetImage
@@ -31,7 +38,9 @@ internal class FaceGuideCamera(context: Context, private val owner: LifecycleOwn
     private var provider: ProcessCameraProvider? = null
     private var analysis: ImageAnalysis? = null
     private var preview: Preview? = null
-    private var desiredSurface: Preview.SurfaceProvider? = null
+    private var desiredView: PreviewView? = null
+    var previewAspect by mutableStateOf<Float?>(null)
+        private set
     var previewError by mutableStateOf<String?>(null)
         private set
 
@@ -70,10 +79,10 @@ internal class FaceGuideCamera(context: Context, private val owner: LifecycleOwn
         }, main)
     }
 
-    fun setPreviewSurface(surface: Preview.SurfaceProvider?) {
+    fun setPreviewView(view: PreviewView?) {
         if (closed) return
-        desiredSurface = surface
-        if (surface == null) {
+        desiredView = view
+        if (view == null) {
             preview?.let { provider?.unbind(it) }
             preview = null
             previewError = null
@@ -84,16 +93,35 @@ internal class FaceGuideCamera(context: Context, private val owner: LifecycleOwn
 
     private fun bindPreviewIfNeeded() {
         val cameraProvider = provider ?: return
-        val surface = desiredSurface ?: return
+        val view = desiredView ?: return
+        val rotation = view.display?.rotation ?: return
         if (closed || preview != null) return
-        val useCase = Preview.Builder().build().also { it.setSurfaceProvider(surface) }
+        val useCase = Preview.Builder().setTargetRotation(rotation).build()
+            .also { it.setSurfaceProvider(view.surfaceProvider) }
         try {
             cameraProvider.bindToLifecycle(owner, CameraSelector.DEFAULT_FRONT_CAMERA, useCase)
             preview = useCase
             previewError = null
+            refreshPreview()
         } catch (e: Exception) {
             cameraProvider.unbind(useCase)
             previewError = "カメラ画面を表示できません"
+        }
+    }
+
+    /** Recheck the attached display and the Preview use case, including after rotation. */
+    fun refreshPreview() {
+        if (closed || desiredView == null) return
+        if (preview == null) {
+            if (previewError == null) bindPreviewIfNeeded()
+            return
+        }
+        val useCase = preview ?: return
+        desiredView?.display?.rotation?.let { rotation ->
+            if (useCase.targetRotation != rotation) useCase.targetRotation = rotation
+        }
+        useCase.resolutionInfo?.let { info ->
+            previewAspect = rotatedPreviewAspect(info.cropRect.width(), info.cropRect.height(), info.rotationDegrees)
         }
     }
 

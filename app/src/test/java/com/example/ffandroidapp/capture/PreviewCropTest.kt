@@ -7,10 +7,17 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class PreviewCropTest {
-    @Test fun cropUsesHalfWidthAndThreeFifthsHeight() {
-        assertEquals(.5f, PREVIEW_WIDTH_FRACTION, .0001f)
-        assertEquals(.6f, PREVIEW_HEIGHT_FRACTION, .0001f)
-        assertEquals((480f * .5f) / (640f * .6f), previewCropAspect(480, 640), .0001f)
-        assertEquals((1280f * .5f) / (720f * .6f), previewCropAspect(1280, 720), .0001f)
+    @Test fun cropUsesSixtyPercentWidthAndSeventyPercentHeight() {
+        assertEquals(.6f, PREVIEW_WIDTH_FRACTION, .0001f)
+        assertEquals(.7f, PREVIEW_HEIGHT_FRACTION, .0001f)
+        assertEquals((480f * .6f) / (640f * .7f), previewCropAspect(480f / 640f), .0001f)
+        assertEquals((1280f * .6f) / (720f * .7f), previewCropAspect(1280f / 720f), .0001f)
+    }
+
+    @Test fun previewAspectAccountsForCameraRotation() {
+        assertEquals(480f / 640f, rotatedPreviewAspect(640, 480, 90)!!, .0001f)
+        assertEquals(640f / 480f, rotatedPreviewAspect(640, 480, 0)!!, .0001f)
+        assertEquals(480f / 640f, rotatedPreviewAspect(640, 480, 270)!!, .0001f)
+        assertEquals(null, rotatedPreviewAspect(0, 480, 90))
     }
 }

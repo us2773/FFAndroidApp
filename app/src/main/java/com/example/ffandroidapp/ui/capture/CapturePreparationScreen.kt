@@ -68,11 +68,12 @@ internal fun CapturePreparationScreen(onStart: () -> Unit, onBack: () -> Unit,
         onDispose { camera?.close() }
     }
     LaunchedEffect(camera, showPreview) {
-        camera?.setPreviewSurface(if (showPreview) previewView.surfaceProvider else null)
+        camera?.setPreviewView(if (showPreview) previewView else null)
     }
     LaunchedEffect(camera) {
         if (camera != null) while (true) {
             delay(200)
+            camera.refreshPreview()
             vm.checkForStaleResult(SystemClock.elapsedRealtime())
         }
     }
@@ -80,7 +81,7 @@ internal fun CapturePreparationScreen(onStart: () -> Unit, onBack: () -> Unit,
     FaceScreenLayout(title = "準備", onBack = onBack,
         footerAction = { CameraToggle(showPreview, onTogglePreview) },
         face = { modifier -> CameraFlipFace(state, showPreview, previewView,
-            vm.state.width, vm.state.height, camera?.previewError, modifier) },
+            camera?.previewAspect, camera?.previewError, modifier) },
         content = { modifier ->
             PreparationContent(state.guidance, granted, { request.launch(Manifest.permission.CAMERA) },
                 { camera?.close(); onStart() }, modifier)

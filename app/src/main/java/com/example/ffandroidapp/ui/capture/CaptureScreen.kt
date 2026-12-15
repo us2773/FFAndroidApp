@@ -40,7 +40,7 @@ enum class CaptureUiPhase { Preparing, Recording, Analyzing }
 
 /** Presentation only: the caller owns the capture state, timing and message. */
 @Composable
-fun CaptureScreen(phase: CaptureUiPhase, remainingSeconds: Int, elapsedSeconds: Int, userName: String?, message: String?, onStart: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null, faceState: UIState = UIState(display = FaceDisplay.FACE), previewView: PreviewView? = null, showPreview: Boolean = false, onTogglePreview: (() -> Unit)? = null, imageWidth: Int = 1, imageHeight: Int = 1, previewError: String? = null) {
+fun CaptureScreen(phase: CaptureUiPhase, remainingSeconds: Int, elapsedSeconds: Int, userName: String?, message: String?, onStart: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null, faceState: UIState = UIState(display = FaceDisplay.FACE), previewView: PreviewView? = null, showPreview: Boolean = false, onTogglePreview: (() -> Unit)? = null, previewAspect: Float? = null, previewError: String? = null) {
     FaceScreenLayout(
         title = when (phase) {
             CaptureUiPhase.Preparing -> "準備"
@@ -52,7 +52,7 @@ fun CaptureScreen(phase: CaptureUiPhase, remainingSeconds: Int, elapsedSeconds: 
         footerAction = if (phase == CaptureUiPhase.Recording && onTogglePreview != null) {
             { CameraToggle(showPreview, onTogglePreview) }
         } else null,
-        face = { faceModifier -> CaptureFace(phase, faceState, previewView, showPreview, imageWidth, imageHeight, previewError, faceModifier) },
+        face = { faceModifier -> CaptureFace(phase, faceState, previewView, showPreview, previewAspect, previewError, faceModifier) },
         content = { contentModifier ->
             CaptureContent(phase, elapsedSeconds, userName, message, onStart, onCancel, contentModifier)
         }
@@ -61,7 +61,7 @@ fun CaptureScreen(phase: CaptureUiPhase, remainingSeconds: Int, elapsedSeconds: 
 
 @Composable
 private fun CaptureFace(phase: CaptureUiPhase, faceState: UIState, previewView: PreviewView?, showPreview: Boolean,
-    imageWidth: Int, imageHeight: Int, previewError: String?, modifier: Modifier) {
+    previewAspect: Float?, previewError: String?, modifier: Modifier) {
     var displayedPhase by remember { mutableStateOf(phase) }
     val opacity = remember { Animatable(1f) }
     LaunchedEffect(phase) {
@@ -79,7 +79,7 @@ private fun CaptureFace(phase: CaptureUiPhase, faceState: UIState, previewView: 
     key(displayedPhase == CaptureUiPhase.Analyzing) {
         val fadeModifier = modifier.graphicsLayer { alpha = opacity.value }
         if (displayedPhase == CaptureUiPhase.Recording && previewView != null) {
-            CameraFlipFace(state, showPreview, previewView, imageWidth, imageHeight, previewError, fadeModifier)
+            CameraFlipFace(state, showPreview, previewView, previewAspect, previewError, fadeModifier)
         } else {
             FaceGuideIcon(state, fadeModifier,
                 colorOverride = if (displayedPhase == CaptureUiPhase.Analyzing) Color.Black else null)
