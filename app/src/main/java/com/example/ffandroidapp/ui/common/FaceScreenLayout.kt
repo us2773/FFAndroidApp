@@ -24,8 +24,8 @@ internal fun FaceScreenLayout(
     BoxWithConstraints(modifier.fillMaxSize().background(Color.White)) {
         val wide = maxWidth >= 600.dp
         Column(Modifier.fillMaxSize().padding(24.dp)) {
-            Box(Modifier.fillMaxWidth().height(36.dp), contentAlignment = Alignment.Center) {
-                Text(title, color = Color(0xFF102D3D), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Box(Modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.Center) {
+                Text(title, modifier = Modifier.offset(y = (-6).dp), color = Color(0xFF102D3D), fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 if (onBack != null) BackButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart))
             }
             Spacer(Modifier.height(12.dp))
@@ -33,21 +33,19 @@ internal fun FaceScreenLayout(
                 if (wide) {
                     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(24.dp),
                         verticalAlignment = Alignment.CenterVertically) {
-                        face(Modifier.weight(1f).fillMaxHeight())
-                        content(Modifier.weight(1.4f).fillMaxHeight())
+                        face(Modifier.weight(1f).fillMaxHeight().padding(bottom = 72.dp))
+                        content(Modifier.weight(1.4f).fillMaxHeight().padding(bottom = if (footerAction != null) 72.dp else 0.dp))
                     }
                 } else {
-                    val faceHeight = minOf(275.dp, maxHeight * .4f)
+                    val faceHeight = minOf(275.dp, (maxHeight - 72.dp).coerceAtLeast(0.dp) * .4f)
                     Column(Modifier.fillMaxSize()) {
                         face(Modifier.fillMaxWidth().height(faceHeight))
                         Spacer(Modifier.height(12.dp))
-                        content(Modifier.weight(1f).fillMaxWidth())
+                        content(Modifier.weight(1f).fillMaxWidth().padding(bottom = if (footerAction != null) 72.dp else 0.dp))
                     }
                 }
-            }
-            if (footerAction != null) {
-                Row(Modifier.fillMaxWidth().height(72.dp), verticalAlignment = Alignment.Bottom) {
-                    footerAction()
+                if (footerAction != null) {
+                    Box(Modifier.align(Alignment.BottomStart)) { footerAction() }
                 }
             }
         }

@@ -54,8 +54,8 @@ fun HomeScreen(onStart: () -> Unit, modifier: Modifier = Modifier) {
                     .semantics { contentDescription = "表情をチェック" }
                     .clickable(interactionSource = interaction, indication = indication, role = Role.Button, onClick = onStart)
                     .padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    FaceMark(Modifier.size(216.dp))
-                    Spacer(Modifier.height(12.dp))
+                    FaceMark(Modifier.size(240.dp))
+                    Spacer(Modifier.height(20.dp))
                     Text("タップして測定開始", color = Color.Black, fontSize = 20.sp)
                 }
             }
