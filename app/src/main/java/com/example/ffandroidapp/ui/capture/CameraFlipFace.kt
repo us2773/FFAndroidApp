@@ -28,7 +28,7 @@ internal fun previewCropAspect(sourceAspect: Float?): Float =
 @Composable
 internal fun CameraToggle(showPreview: Boolean, onToggle: () -> Unit) {
     OutlinedButton(onClick = onToggle, contentPadding = PaddingValues(horizontal = 8.dp)) {
-        Text(if (showPreview) "顔アイコンを映す" else "カメラ画面を映す", fontSize = 14.sp, maxLines = 1)
+        Text(if (showPreview) "顔アイコンを映す" else "カメラ画面を映す", color = Color(0xFF087BAF), fontSize = 14.sp, maxLines = 1)
     }
 }
 

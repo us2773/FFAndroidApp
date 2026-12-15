@@ -47,12 +47,17 @@ fun HomeScreen(onStart: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.fillMaxSize().background(Color.White)) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (selected == HomeTab.Record) {
-                Text("今日の表情をチェック", Modifier.align(Alignment.TopStart).padding(24.dp), color = Ink, fontSize = 28.sp, fontWeight = FontWeight.Medium)
+                Text("今日の表情をチェック", Modifier.align(Alignment.TopCenter).padding(24.dp), color = Ink, fontSize = 28.sp, fontWeight = FontWeight.Medium)
                 val interaction = remember { MutableInteractionSource() }
                 val indication = LocalIndication.current
-                FaceMark(Modifier.align(Alignment.Center).size(216.dp)
+                Column(Modifier.align(Alignment.Center)
                     .semantics { contentDescription = "表情をチェック" }
-                    .clickable(interactionSource = interaction, indication = indication, role = Role.Button, onClick = onStart))
+                    .clickable(interactionSource = interaction, indication = indication, role = Role.Button, onClick = onStart)
+                    .padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    FaceMark(Modifier.size(216.dp))
+                    Spacer(Modifier.height(12.dp))
+                    Text("タップして測定開始", color = Color.Black, fontSize = 20.sp)
+                }
             }
         }
         HorizontalDivider(color = Color(0xFFD8E1E6))

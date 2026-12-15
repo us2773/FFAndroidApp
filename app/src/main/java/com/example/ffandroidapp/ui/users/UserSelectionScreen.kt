@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -70,16 +72,17 @@ fun UserSelectionScreen(users: UserSelectionState, registration: RegistrationSta
         }
         Spacer(Modifier.height(16.dp))
         OutlinedButton(onClick = { name = ""; onDismissRegistration(); dialog = true }, enabled = !registration.busy,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)) { Text("チェックは初めて？", fontSize = 21.sp) }
+            modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)) { Text("名前が見つからない？\n（新規登録）", textAlign = TextAlign.Center, fontSize = 21.sp) }
     }
     if (dialog && registration.registered == null) {
         AlertDialog(onDismissRequest = { if (!registration.busy) { dialog = false; onDismissRegistration() } },
             containerColor = Color.White,
-            title = { Text("名前を教えてね", color = Ink, fontSize = 24.sp) },
             text = {
-                Column {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text("名前を教えてね", color = Ink, fontSize = 24.sp)
+                    Spacer(Modifier.height(16.dp))
                     OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("名前") }, singleLine = true,
-                        enabled = !registration.busy, modifier = Modifier.fillMaxWidth())
+                        enabled = !registration.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp))
                     registration.error?.let { Text(it, color = Color(0xFFAA2525), fontSize = 18.sp) }
                 }
             },

@@ -60,7 +60,7 @@ fun ResultScreen(pages: List<ResultPage>, modifier: Modifier = Modifier, initial
     }
     val pager = rememberPagerState(pageCount = { pages.size })
     Column(modifier.fillMaxSize().background(Color.White).padding(24.dp)) {
-        Text("結果", color = Color(0xFF102D3D), fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Text("結果", modifier = Modifier.fillMaxWidth(), textAlign = androidx.compose.ui.text.style.TextAlign.Center, color = Color(0xFF102D3D), fontSize = 28.sp, fontWeight = FontWeight.Bold)
         if (pages.size > 1) Text("左右にスワイプして比較を切り替え", color = Color(0xFF102D3D), fontSize = 22.sp)
         HorizontalPager(state = pager, modifier = Modifier.weight(1f).fillMaxWidth(), key = { it }) { index ->
             ResultPageContent(pages[index], initialHeading)

@@ -24,8 +24,9 @@ internal fun FaceScreenLayout(
     BoxWithConstraints(modifier.fillMaxSize().background(Color.White)) {
         val wide = maxWidth >= 600.dp
         Column(Modifier.fillMaxSize().padding(24.dp)) {
-            Box(Modifier.fillMaxWidth().height(36.dp), contentAlignment = Alignment.CenterStart) {
+            Box(Modifier.fillMaxWidth().height(36.dp), contentAlignment = Alignment.Center) {
                 Text(title, color = Color(0xFF102D3D), fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                if (onBack != null) BackButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart))
             }
             Spacer(Modifier.height(12.dp))
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
@@ -44,11 +45,8 @@ internal fun FaceScreenLayout(
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth().height(72.dp), verticalAlignment = Alignment.Bottom) {
-                if (onBack != null) BackButton(onClick = onBack)
-                else if (footerAction != null) Spacer(Modifier.width(120.dp))
-                if (footerAction != null) {
-                    Spacer(Modifier.width(12.dp))
+            if (footerAction != null) {
+                Row(Modifier.fillMaxWidth().height(72.dp), verticalAlignment = Alignment.Bottom) {
                     footerAction()
                 }
             }
