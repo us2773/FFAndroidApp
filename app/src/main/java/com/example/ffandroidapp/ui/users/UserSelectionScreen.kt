@@ -34,6 +34,7 @@ import com.example.ffandroidapp.capture.FaceGuideIcon
 import com.example.ffandroidapp.capture.FaceDisplay
 import com.example.ffandroidapp.capture.UIState
 import com.example.ffandroidapp.ui.common.BackButton
+import com.example.ffandroidapp.ui.common.FaceScreenLayout
 import com.example.ffandroidapp.users.UserSelectionState
 
 private val Ink = Color(0xFF102D3D)
@@ -104,28 +105,7 @@ fun UserConfirmationScreen(userName: String, onConfirm: () -> Unit, onBack: () -
 
 @Composable
 private fun SelectionLayout(onBack: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color.White)) {
-    val bottomPadding = if (onBack != null && maxWidth < 600.dp) 96.dp else 24.dp
-    Column(Modifier.fillMaxSize().padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = bottomPadding)) {
-        Text("ユーザ選択", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(16.dp))
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            if (maxWidth >= 600.dp) {
-                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                    FaceGuideIcon(UIState(display = FaceDisplay.FACE), Modifier.weight(1f).fillMaxHeight())
-                    Column(Modifier.weight(1.4f).fillMaxHeight(), content = content)
-                }
-            } else {
-                Column(Modifier.fillMaxSize()) {
-                    FaceGuideIcon(UIState(display = FaceDisplay.FACE), Modifier.fillMaxWidth().height(200.dp))
-                    Spacer(Modifier.height(16.dp))
-                    Column(Modifier.weight(1f).fillMaxWidth(), content = content)
-                }
-            }
-        }
-    }
-    if (onBack != null) {
-        BackButton(onClick = onBack, modifier = Modifier.align(Alignment.BottomStart).padding(start = 24.dp, bottom = 24.dp))
-    }
-    }
+    FaceScreenLayout(title = "ユーザ選択", onBack = onBack,
+        face = { modifier -> FaceGuideIcon(UIState(display = FaceDisplay.FACE), modifier) },
+        content = { modifier -> Column(modifier, content = content) })
 }

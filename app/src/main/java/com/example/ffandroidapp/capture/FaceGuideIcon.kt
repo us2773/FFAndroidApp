@@ -33,7 +33,7 @@ internal fun FaceGuideIcon(state: UIState, modifier: Modifier = Modifier, colorO
     val roll = animateFloatAsState(state.roll, label = "roll").value
     val (eyeScale, mouthScale) = featureScales(pitch)
     Box(modifier, contentAlignment = Alignment.Center) {
-        Canvas(Modifier.sizeIn(maxWidth = 200.dp, maxHeight = 200.dp).fillMaxSize().graphicsLayer {
+        Canvas(Modifier.sizeIn(maxWidth = 275.dp, maxHeight = 275.dp).fillMaxSize().graphicsLayer {
             rotationX = pitch
             rotationY = -yaw
             rotationZ = roll

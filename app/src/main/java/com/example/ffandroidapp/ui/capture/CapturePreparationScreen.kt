@@ -30,6 +30,7 @@ import com.example.ffandroidapp.capture.FaceGuideIcon
 import com.example.ffandroidapp.capture.FaceGuidance
 import com.example.ffandroidapp.capture.GuideViewModel
 import com.example.ffandroidapp.ui.common.BackButton
+import com.example.ffandroidapp.ui.common.FaceScreenLayout
 import kotlinx.coroutines.delay
 
 internal fun guidanceText(guidance: FaceGuidance): String = when (guidance) {
@@ -67,28 +68,12 @@ internal fun CapturePreparationScreen(onStart: () -> Unit, onBack: () -> Unit) {
         }
     }
     val state = vm.uiState
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color.White)) {
-        val wide = maxWidth >= 600.dp
-        Column(Modifier.fillMaxSize().padding(24.dp)) {
-            Text("準備", color = Color(0xFF102D3D), fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(12.dp))
-            if (wide) {
-                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    FaceGuideIcon(state, Modifier.weight(1f).fillMaxHeight())
-                    PreparationContent(state.guidance, granted, { request.launch(Manifest.permission.CAMERA) },
-                        { camera?.close(); onStart() }, Modifier.weight(1.4f).fillMaxHeight())
-                }
-            } else {
-                FaceGuideIcon(state, Modifier.fillMaxWidth().weight(.4f))
-                PreparationContent(state.guidance, granted, { request.launch(Manifest.permission.CAMERA) },
-                    { camera?.close(); onStart() }, Modifier.fillMaxWidth().weight(.6f))
-            }
-            Box(Modifier.fillMaxWidth().height(64.dp), contentAlignment = Alignment.BottomStart) {
-                BackButton(onClick = onBack)
-            }
-        }
-    }
+    FaceScreenLayout(title = "準備", onBack = onBack,
+        face = { modifier -> FaceGuideIcon(state, modifier) },
+        content = { modifier ->
+            PreparationContent(state.guidance, granted, { request.launch(Manifest.permission.CAMERA) },
+                { camera?.close(); onStart() }, modifier)
+        })
 }
 
 @Composable

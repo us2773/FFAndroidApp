@@ -30,6 +30,7 @@ import com.example.ffandroidapp.capture.FaceGuideIcon
 import com.example.ffandroidapp.capture.FaceDisplay
 import com.example.ffandroidapp.capture.UIState
 import com.example.ffandroidapp.ui.common.BackButton
+import com.example.ffandroidapp.ui.common.FaceScreenLayout
 
 private val Blue = Color(0xFF087BAF)
 private val Ink = Color(0xFF102D3D)
@@ -39,32 +40,19 @@ enum class CaptureUiPhase { Preparing, Recording, Analyzing }
 /** Presentation only: the caller owns the capture state, timing and message. */
 @Composable
 fun CaptureScreen(phase: CaptureUiPhase, remainingSeconds: Int, elapsedSeconds: Int, userName: String?, message: String?, onStart: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null, faceState: UIState = UIState(display = FaceDisplay.FACE)) {
-    BoxWithConstraints(modifier.fillMaxSize().background(Color.White)) {
-        val wide = maxWidth >= 600.dp
-        Column(Modifier.fillMaxSize().padding(24.dp)) {
-            Text(when (phase) {
-                CaptureUiPhase.Preparing -> "準備"
-                CaptureUiPhase.Recording -> "撮影中… 残り${remainingSeconds.coerceAtLeast(0)}秒"
-                CaptureUiPhase.Analyzing -> "分析中…"
-            }, color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(16.dp))
-            if (wide) {
-                Row(Modifier.weight(1f).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                    CaptureFace(phase, faceState, Modifier.weight(1f).fillMaxHeight())
-                    CaptureContent(phase, elapsedSeconds, userName, message, onStart, onCancel, Modifier.weight(1.4f).fillMaxHeight())
-                }
-            } else {
-                CaptureFace(phase, faceState, Modifier.fillMaxWidth().weight(0.35f))
-                Spacer(Modifier.height(12.dp))
-                CaptureContent(phase, elapsedSeconds, userName, message, onStart, onCancel, Modifier.fillMaxWidth().weight(0.65f))
-            }
-            Box(Modifier.fillMaxWidth().height(72.dp), contentAlignment = Alignment.BottomStart) {
-                if (phase == CaptureUiPhase.Preparing && onBack != null) {
-                    BackButton(onClick = onBack)
-                }
-            }
+    FaceScreenLayout(
+        title = when (phase) {
+            CaptureUiPhase.Preparing -> "準備"
+            CaptureUiPhase.Recording -> "撮影中… 残り${remainingSeconds.coerceAtLeast(0)}秒"
+            CaptureUiPhase.Analyzing -> "分析中…"
+        },
+        onBack = if (phase == CaptureUiPhase.Preparing) onBack else null,
+        modifier = modifier,
+        face = { faceModifier -> CaptureFace(phase, faceState, faceModifier) },
+        content = { contentModifier ->
+            CaptureContent(phase, elapsedSeconds, userName, message, onStart, onCancel, contentModifier)
         }
-    }
+    )
 }
 
 @Composable
