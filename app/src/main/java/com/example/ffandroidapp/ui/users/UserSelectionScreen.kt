@@ -27,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -75,12 +76,15 @@ fun UserSelectionScreen(users: UserSelectionState, registration: RegistrationSta
             modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)) { Text("名前が見つからない？\n（新規登録）", textAlign = TextAlign.Center, fontSize = 21.sp) }
     }
     if (dialog && registration.registered == null) {
+        val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
         AlertDialog(onDismissRequest = { if (!registration.busy) { dialog = false; onDismissRegistration() } },
             containerColor = Color.White,
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    Text("名前を教えてね", color = Ink, fontSize = 24.sp)
-                    Spacer(Modifier.height(16.dp))
+                    if (!keyboardVisible) {
+                        Text("名前を教えてね", color = Ink, fontSize = 24.sp)
+                        Spacer(Modifier.height(16.dp))
+                    }
                     OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("名前") }, singleLine = true,
                         enabled = !registration.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp))
                     registration.error?.let { Text(it, color = Color(0xFFAA2525), fontSize = 18.sp) }
