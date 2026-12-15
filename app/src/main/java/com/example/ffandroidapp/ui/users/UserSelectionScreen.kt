@@ -9,9 +9,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import android.view.Gravity
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
@@ -19,6 +18,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,6 +28,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -76,11 +79,12 @@ fun UserSelectionScreen(users: UserSelectionState, registration: RegistrationSta
             modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)) { Text("名前が見つからない？\n（新規登録）", textAlign = TextAlign.Center, fontSize = 21.sp) }
     }
     if (dialog && registration.registered == null) {
-        val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-        AlertDialog(onDismissRequest = { if (!registration.busy) { dialog = false; onDismissRegistration() } },
-            containerColor = Color.White,
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
+        Dialog(onDismissRequest = { if (!registration.busy) { dialog = false; onDismissRegistration() } }) {
+            val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
+            val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+            SideEffect { dialogWindow?.setGravity(if (keyboardVisible) Gravity.TOP or Gravity.CENTER_HORIZONTAL else Gravity.CENTER) }
+            Surface(color = Color.White, shape = RoundedCornerShape(28.dp), modifier = Modifier.padding(top = if (keyboardVisible) 16.dp else 0.dp)) {
+                Column(Modifier.fillMaxWidth().padding(24.dp)) {
                     if (!keyboardVisible) {
                         Text("名前を教えてね", color = Ink, fontSize = 24.sp)
                         Spacer(Modifier.height(16.dp))
@@ -88,10 +92,13 @@ fun UserSelectionScreen(users: UserSelectionState, registration: RegistrationSta
                     OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("名前") }, singleLine = true,
                         enabled = !registration.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp))
                     registration.error?.let { Text(it, color = Color(0xFFAA2525), fontSize = 18.sp) }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = { dialog = false; onDismissRegistration() }, enabled = !registration.busy) { Text("キャンセル", fontSize = 18.sp) }
+                        TextButton(onClick = { onRegister(name) }, enabled = !registration.busy) { Text(if (registration.busy) "登録中…" else "登録", fontSize = 18.sp) }
+                    }
                 }
-            },
-            confirmButton = { TextButton(onClick = { onRegister(name) }, enabled = !registration.busy) { Text(if (registration.busy) "登録中…" else "登録", fontSize = 18.sp) } },
-            dismissButton = { TextButton(onClick = { dialog = false; onDismissRegistration() }, enabled = !registration.busy) { Text("キャンセル", fontSize = 18.sp) } })
+            }
+        }
     }
 }
 
