@@ -13,6 +13,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,7 +26,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ffandroidapp.ui.common.FaceMark
+import com.example.ffandroidapp.capture.FaceGuideIcon
+import com.example.ffandroidapp.capture.FaceDisplay
+import com.example.ffandroidapp.capture.UIState
 import com.example.ffandroidapp.ui.common.BackButton
 
 private val Blue = Color(0xFF087BAF)
@@ -35,7 +38,7 @@ enum class CaptureUiPhase { Preparing, Recording, Analyzing }
 
 /** Presentation only: the caller owns the capture state, timing and message. */
 @Composable
-fun CaptureScreen(phase: CaptureUiPhase, remainingSeconds: Int, elapsedSeconds: Int, userName: String?, message: String?, onStart: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null) {
+fun CaptureScreen(phase: CaptureUiPhase, remainingSeconds: Int, elapsedSeconds: Int, userName: String?, message: String?, onStart: () -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null, faceState: UIState = UIState(display = FaceDisplay.FACE)) {
     BoxWithConstraints(modifier.fillMaxSize().background(Color.White)) {
         val wide = maxWidth >= 600.dp
         Column(Modifier.fillMaxSize().padding(24.dp)) {
@@ -47,11 +50,11 @@ fun CaptureScreen(phase: CaptureUiPhase, remainingSeconds: Int, elapsedSeconds: 
             Spacer(Modifier.height(16.dp))
             if (wide) {
                 Row(Modifier.weight(1f).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                    FaceMark(Modifier.weight(1f).fillMaxHeight())
+                    CaptureFace(phase, faceState, Modifier.weight(1f).fillMaxHeight())
                     CaptureContent(phase, elapsedSeconds, userName, message, onStart, onCancel, Modifier.weight(1.4f).fillMaxHeight())
                 }
             } else {
-                FaceMark(Modifier.fillMaxWidth().weight(0.35f))
+                CaptureFace(phase, faceState, Modifier.fillMaxWidth().weight(0.35f))
                 Spacer(Modifier.height(12.dp))
                 CaptureContent(phase, elapsedSeconds, userName, message, onStart, onCancel, Modifier.fillMaxWidth().weight(0.65f))
             }
@@ -61,6 +64,28 @@ fun CaptureScreen(phase: CaptureUiPhase, remainingSeconds: Int, elapsedSeconds: 
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun CaptureFace(phase: CaptureUiPhase, faceState: UIState, modifier: Modifier) {
+    var displayedPhase by remember { mutableStateOf(phase) }
+    val opacity = remember { Animatable(1f) }
+    LaunchedEffect(phase) {
+        if (displayedPhase == CaptureUiPhase.Recording && phase == CaptureUiPhase.Analyzing) {
+            opacity.animateTo(0f, tween(500))
+            displayedPhase = phase
+            opacity.animateTo(1f, tween(500))
+        } else {
+            displayedPhase = phase
+            opacity.snapTo(1f)
+        }
+    }
+    val state = if (displayedPhase == CaptureUiPhase.Recording) faceState
+        else UIState(display = FaceDisplay.FACE)
+    key(displayedPhase == CaptureUiPhase.Analyzing) {
+        FaceGuideIcon(state, modifier.graphicsLayer { alpha = opacity.value },
+            colorOverride = if (displayedPhase == CaptureUiPhase.Analyzing) Color.Black else null)
     }
 }
 

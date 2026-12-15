@@ -30,7 +30,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ffandroidapp.api.UserIdentity
-import com.example.ffandroidapp.ui.common.FaceMark
+import com.example.ffandroidapp.capture.FaceGuideIcon
+import com.example.ffandroidapp.capture.FaceDisplay
+import com.example.ffandroidapp.capture.UIState
 import com.example.ffandroidapp.ui.common.BackButton
 import com.example.ffandroidapp.users.UserSelectionState
 
@@ -110,12 +112,12 @@ private fun SelectionLayout(onBack: (() -> Unit)? = null, content: @Composable C
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             if (maxWidth >= 600.dp) {
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                    FaceMark(Modifier.weight(1f).fillMaxHeight())
+                    FaceGuideIcon(UIState(display = FaceDisplay.FACE), Modifier.weight(1f).fillMaxHeight())
                     Column(Modifier.weight(1.4f).fillMaxHeight(), content = content)
                 }
             } else {
                 Column(Modifier.fillMaxSize()) {
-                    FaceMark(Modifier.fillMaxWidth().height(160.dp))
+                    FaceGuideIcon(UIState(display = FaceDisplay.FACE), Modifier.fillMaxWidth().height(200.dp))
                     Spacer(Modifier.height(16.dp))
                     Column(Modifier.weight(1f).fillMaxWidth(), content = content)
                 }

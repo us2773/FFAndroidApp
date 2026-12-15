@@ -4,7 +4,9 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -14,6 +16,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.unit.dp
 
 internal fun featureScales(pitch: Float): Pair<Float, Float> {
     val normalized = (pitch / 30f).coerceIn(-1f, 1f)
@@ -24,19 +27,19 @@ internal fun eyePositionX(faceLeft: Float, diameter: Float, normalPosition: Floa
     faceLeft + diameter * (.5f + (normalPosition - .5f) * eyeScale)
 
 @Composable
-internal fun FaceGuideIcon(state: UIState, modifier: Modifier = Modifier) {
+internal fun FaceGuideIcon(state: UIState, modifier: Modifier = Modifier, colorOverride: Color? = null) {
     val yaw = animateFloatAsState(state.yaw, label = "yaw").value
     val pitch = animateFloatAsState(state.pitch, label = "pitch").value
     val roll = animateFloatAsState(state.roll, label = "roll").value
     val (eyeScale, mouthScale) = featureScales(pitch)
-    Box(modifier) {
-        Canvas(Modifier.fillMaxSize().graphicsLayer {
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.sizeIn(maxWidth = 200.dp, maxHeight = 200.dp).fillMaxSize().graphicsLayer {
             rotationX = pitch
             rotationY = -yaw
             rotationZ = roll
             cameraDistance = 250f * density
         }) {
-            val color = if (state.abnormal) Color(0xFFC62828) else Color(0xFF087BAF)
+            val color = colorOverride ?: if (state.abnormal) Color(0xFFC62828) else Color(0xFF087BAF)
             val unit = minOf(size.width, size.height)
             val diameter = unit * when {
                 state.display == FaceDisplay.DISTANT -> .36f

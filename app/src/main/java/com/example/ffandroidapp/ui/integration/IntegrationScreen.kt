@@ -2,6 +2,7 @@ package com.example.ffandroidapp.ui.integration
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -11,6 +12,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -24,6 +26,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.example.ffandroidapp.capture.FaceGuideCamera
+import com.example.ffandroidapp.capture.GuideViewModel
 import com.example.ffandroidapp.ui.capture.CaptureScreen
 import com.example.ffandroidapp.ui.capture.CapturePreparationScreen
 import com.example.ffandroidapp.ui.capture.CaptureUiPhase
@@ -47,6 +52,21 @@ fun IntegrationScreen(coordinator: IntegrationCoordinator, registration: Registr
     val measurement = coordinator.measurement.state
     val registrationState = registration.state
     val stage = coordinator.stage
+    val recordingFace = remember { GuideViewModel() }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    if (stage == IntegrationStage.Recording) {
+        DisposableEffect(lifecycleOwner) {
+            val camera = FaceGuideCamera(context, lifecycleOwner, recordingFace)
+            camera.start()
+            onDispose { camera.close() }
+        }
+        LaunchedEffect(lifecycleOwner) {
+            while (true) {
+                delay(200)
+                recordingFace.checkForStaleResult(SystemClock.elapsedRealtime())
+            }
+        }
+    }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) coordinator.startCapture() else coordinator.permissionDenied()
     }
@@ -93,6 +113,7 @@ fun IntegrationScreen(coordinator: IntegrationCoordinator, registration: Registr
                 }
                 CaptureScreen(phase = phase, remainingSeconds = (10 - coordinator.elapsedSeconds).coerceAtLeast(0),
                     elapsedSeconds = coordinator.elapsedSeconds, userName = coordinator.selected?.name,
+                    faceState = recordingFace.uiState,
                     message = waitingMessages[messageIndex], onStart = {
                         if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) coordinator.startCapture()
                         else permission.launch(Manifest.permission.CAMERA)
