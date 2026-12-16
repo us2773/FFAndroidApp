@@ -3,45 +3,30 @@ package com.example.ffandroidapp
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import com.example.ffandroidapp.ui.theme.FFAndroidAppTheme
+import androidx.lifecycle.ViewModelProvider
+import com.example.ffandroidapp.measurement.MeasurementViewModel
+import com.example.ffandroidapp.ui.integration.IntegrationCoordinator
+import com.example.ffandroidapp.ui.integration.IntegrationScreen
+import com.example.ffandroidapp.ui.integration.IntegrationSession
+import com.example.ffandroidapp.users.UserSelectionViewModel
+import com.example.ffandroidapp.ui.users.RegistrationViewModel
 
 class MainActivity : ComponentActivity() {
+    private lateinit var coordinator: IntegrationCoordinator
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContent {
-            FFAndroidAppTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
-            }
-        }
+        val users = ViewModelProvider(this)[UserSelectionViewModel::class.java]
+        val measurement = ViewModelProvider(this)[MeasurementViewModel::class.java]
+        val session = ViewModelProvider(this)[IntegrationSession::class.java]
+        val registration = ViewModelProvider(this)[RegistrationViewModel::class.java]
+        coordinator = IntegrationCoordinator(this, users, measurement, session)
+        setContent { IntegrationScreen(coordinator, registration) }
     }
-}
 
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    FFAndroidAppTheme {
-        Greeting("Android")
+    override fun onStop() {
+        super.onStop()
+        coordinator.onStop()
     }
+
 }
